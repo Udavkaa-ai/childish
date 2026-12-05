@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Семейный круг — концепции интерфейса</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;padding:0;background:#dfe3e6;font-family:"Segoe UI",Arial,sans-serif;color:#17231f}
+  .board{width:1600px;height:1200px;position:relative;overflow:hidden;padding:48px 58px 42px}
+  .board+.board{border-top:2px solid #cbd1d4}
+  .eyebrow{font-size:15px;font-weight:800;letter-spacing:2.6px;text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:45px;line-height:1.08;margin:0 0 9px;letter-spacing:-1.4px}
+  .subtitle{font-size:20px;margin:0;opacity:.7}
+  .variant{position:absolute;right:60px;top:56px;font-size:17px;font-weight:800;padding:10px 18px;border-radius:99px;letter-spacing:.5px}
+  .content{display:flex;gap:36px;align-items:flex-start;margin-top:34px}
+  .phone-wrap{text-align:center;flex:0 0 390px}
+  .phone{width:390px;height:844px;border:9px solid #1b2326;border-radius:48px;overflow:hidden;position:relative;text-align:left;box-shadow:0 24px 55px #1a273329;background:#fff}
+  .phone:before{content:"";position:absolute;z-index:20;top:10px;left:50%;transform:translateX(-50%);width:94px;height:24px;border-radius:20px;background:#1b2326}
+  .status{height:45px;padding:13px 23px 0;display:flex;justify-content:space-between;font-size:12px;font-weight:800;position:relative;z-index:2}
+  .screen{padding:13px 20px 82px;height:100%;overflow:hidden}
+  .topline{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+  .profile{display:flex;gap:11px;align-items:center}
+  .avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;flex:0 0 auto}
+  .hello{font-size:12px;opacity:.62;margin-bottom:2px}.name{font-size:21px;font-weight:850;letter-spacing:-.4px}
+  .sync{width:35px;height:35px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .coin{border-radius:99px;padding:8px 12px;font-size:13px;font-weight:900;white-space:nowrap}
+  .screen-title{font-size:29px;font-weight:900;letter-spacing:-.8px;margin:2px 0 4px}.muted{opacity:.58}.small{font-size:12px}.tiny{font-size:10px}
+  .datechips{display:flex;gap:7px;margin:17px 0 18px}.day{flex:1;text-align:center;font-size:10px;opacity:.55}.day b{display:flex;width:34px;height:34px;margin:5px auto 0;border-radius:12px;align-items:center;justify-content:center;font-size:13px;opacity:1}.day.active{opacity:1}
+  .hero{border-radius:25px;padding:20px;margin-bottom:20px;position:relative;overflow:hidden}.hero h3{margin:0 0 4px;font-size:20px}.hero p{margin:0;font-size:12px;opacity:.75}.big-number{font-size:39px;font-weight:900;letter-spacing:-1.5px;margin:9px 0 2px}.progress{height:9px;border-radius:10px;background:#00000014;margin-top:15px;overflow:hidden}.progress span{height:100%;display:block;border-radius:10px}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin:18px 0 11px}.section-head h4{font-size:16px;margin:0}.section-head span{font-size:11px;font-weight:800}
+  .task{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:18px;margin-bottom:10px;min-height:69px}.task-icon{width:43px;height:43px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 auto}.task-body{min-width:0;flex:1}.task-title{font-size:14px;font-weight:800;margin-bottom:5px}.task-meta{font-size:10px;opacity:.56}.reward{font-size:11px;font-weight:900;white-space:nowrap}.check{width:28px;height:28px;border-radius:10px;border:2px solid #0002;display:flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto}.done{opacity:.52}.done .task-title{text-decoration:line-through}
+  .navbar{position:absolute;z-index:10;bottom:0;left:0;right:0;height:74px;padding:11px 20px 14px;display:flex;justify-content:space-around;border-top:1px solid #0000000d}.nav{width:70px;text-align:center;font-size:10px;opacity:.45}.nav i{font-style:normal;display:block;font-size:20px;line-height:23px;margin-bottom:3px}.nav.active{opacity:1;font-weight:800}
+  .phone-label{font-size:13px;font-weight:800;margin-top:14px;opacity:.65;letter-spacing:.5px}
+  .panel{flex:1;padding:12px 6px 0 8px;max-width:365px}.panel h3{font-size:23px;margin:0 0 12px}.panel p{font-size:16px;line-height:1.55;margin:0 0 20px;opacity:.75}.panel ul{padding:0;list-style:none;margin:0 0 25px}.panel li{font-size:15px;line-height:1.45;margin:0 0 13px;padding-left:25px;position:relative}.panel li:before{content:"✓";position:absolute;left:0;font-weight:900}.palette{display:flex;gap:9px;margin:12px 0 26px}.swatch{width:46px;height:46px;border-radius:14px;box-shadow:inset 0 0 0 1px #0000000d}.tag{display:inline-block;font-size:12px;font-weight:800;padding:8px 11px;border-radius:99px;margin:0 6px 7px 0}.note{font-size:13px!important;line-height:1.5;padding-top:16px;border-top:1px solid #0002}
+  .tabs{display:flex;gap:7px;margin:16px 0}.tab{padding:9px 14px;border-radius:99px;font-size:12px;font-weight:800}.goal{border-radius:22px;padding:18px;margin-bottom:18px}.goal-top{display:flex;justify-content:space-between;align-items:center}.goal-icon{font-size:31px}.goal-name{font-size:16px;font-weight:850;margin:9px 0 4px}.goal-cost{font-size:12px;font-weight:800}
+  .reward-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.reward-card{border-radius:20px;padding:14px 12px;min-height:128px;position:relative}.reward-card .rico{font-size:29px;display:block;margin-bottom:12px}.reward-card b{font-size:13px;line-height:1.25;display:block}.reward-card .price{font-size:12px;font-weight:900;margin-top:9px}.locked{opacity:.48}
+  .family-row{display:flex;gap:9px;margin:13px 0 18px}.member{flex:1;padding:10px 5px;border-radius:16px;text-align:center;font-size:10px;font-weight:800}.member .avatar{margin:0 auto 7px;width:37px;height:37px;font-size:12px}.member b{display:block;font-size:12px;margin-top:4px}
+  .statrow{display:flex;gap:10px;margin:15px 0}.stat{flex:1;border-radius:17px;padding:14px}.stat b{display:block;font-size:23px}.stat span{font-size:10px;opacity:.6}
+  .list-row{display:flex;align-items:center;gap:12px;padding:15px 2px;border-bottom:1px solid #00000012}.list-row:last-child{border:0}.list-row .task-icon{width:39px;height:39px;border-radius:50%}.list-row b{font-size:13px}.list-row .reward{margin-left:auto}
+  .banner{border-radius:18px;padding:14px 15px;font-size:12px;line-height:1.4;margin:13px 0}.button{border-radius:14px;text-align:center;padding:13px;font-size:13px;font-weight:900;margin-top:14px}
+  .level-ring{width:105px;height:105px;border-radius:50%;margin:10px auto 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:10px solid #ffffff20;box-shadow:inset 0 0 0 3px #ffd84d}.level-ring b{font-size:34px}.level-ring span{font-size:10px;opacity:.65}
+  .quest{border-left:4px solid #ffd84d}.badge{font-size:9px;font-weight:900;padding:4px 7px;border-radius:7px;display:inline-block;margin-bottom:5px;letter-spacing:.4px}
+
+  .warm{background:#f8efe4;color:#3d302b}.warm .eyebrow{color:#c95743}.warm .variant{background:#f6d8c9;color:#9b4636}.warm .phone{background:#fffaf4}.warm .screen{background:#fffaf4}.warm .avatar{background:#f7c9b9;color:#8c4031}.warm .sync{background:#f2e7dc}.warm .coin{background:#fff0b9;color:#765711}.warm .day.active b{background:#ee6b52;color:white}.warm .hero{background:#ef6b52;color:white;box-shadow:0 10px 25px #ef6b5230}.warm .hero:after{content:"";position:absolute;width:130px;height:130px;border:25px solid #ffffff16;border-radius:50%;right:-42px;top:-42px}.warm .hero .progress{background:#ffffff30}.warm .hero .progress span{background:#ffe184;width:68%}.warm .task{background:white;box-shadow:0 4px 14px #5e443b0b}.warm .task-icon{background:#e3f2ed}.warm .task:nth-child(3) .task-icon{background:#fff0d3}.warm .task:nth-child(4) .task-icon{background:#f2e6f6}.warm .reward{color:#b25a37}.warm .check{border-color:#e4d8cd}.warm .done .check{background:#2f7d6d;color:white;border-color:#2f7d6d}.warm .navbar{background:#fffdfa}.warm .nav.active{color:#df5c45}.warm .tab{background:#eee5dc;color:#796b63}.warm .tab.active{background:#3d302b;color:white}.warm .goal{background:#fff0c9}.warm .goal .progress span{background:#ef6b52;width:82%}.warm .reward-card{background:white;border:1px solid #f0e5d9}.warm .reward-card:nth-child(2){background:#eef6f2}.warm .reward-card:nth-child(3){background:#f5eff8}.warm .reward-card:nth-child(4){background:#fff3e5}.warm .price{color:#b25a37}.warm .panel li:before{color:#df5c45}.warm .tag{background:#f1e3d6;color:#765a4e}
+
+  .playful{background:#dcd6ff;color:#211a46}.playful .eyebrow{color:#6546db}.playful .variant{background:#6e4fed;color:white}.playful .phone{border-color:#100d24;background:#17152e;color:#f8f6ff;box-shadow:0 24px 55px #311d7345}.playful .screen{background:#17152e}.playful .avatar{background:#ffd84d;color:#352758}.playful .sync{background:#2a2548}.playful .coin{background:#ffd84d;color:#32264f}.playful .day.active b{background:#7c5cfc;color:#fff;box-shadow:0 0 0 3px #a894ff40}.playful .hero{background:linear-gradient(145deg,#7153eb,#9b64f4);color:white;border:1px solid #bba9ff55}.playful .hero .progress{background:#ffffff25}.playful .hero .progress span{background:#ffd84d;width:74%}.playful .task{background:#242041;border:1px solid #ffffff0b}.playful .task-icon{background:#35305b}.playful .reward{color:#ffd84d}.playful .check{border-color:#ffffff35;border-radius:50%}.playful .done .check{background:#4adbc8;color:#102923;border-color:#4adbc8}.playful .navbar{background:#100e24;border-color:#ffffff12}.playful .nav.active{color:#ffd84d}.playful .tab{background:#282344;color:#a9a1c7}.playful .tab.active{background:#ffd84d;color:#2c2247}.playful .goal{background:#29234b;border:1px solid #7c5cfc}.playful .goal .progress{background:#ffffff18}.playful .goal .progress span{background:#4adbc8;width:82%}.playful .reward-card{background:#242041;border:1px solid #ffffff12}.playful .reward-card.available{box-shadow:inset 0 0 0 2px #ffd84d}.playful .price{color:#ffd84d}.playful .panel li:before{color:#6546db}.playful .tag{background:#c9bff7;color:#3e2b83}.playful .badge{background:#4adbc8;color:#123c35}.playful .member{background:#242041}.playful .level-ring{color:#ffd84d}
+
+  .calm{background:#e9ede8;color:#183d33}.calm .eyebrow{color:#386d5e}.calm .variant{background:#cde0d4;color:#285447}.calm .phone{border-color:#19332c;background:#fbfcf9}.calm .screen{background:#fbfcf9}.calm .avatar{background:#d9ed92;color:#244537}.calm .sync{background:#edf1eb}.calm .coin{background:#e1eee8;color:#205b4c}.calm .day.active b{background:#205b4c;color:white;border-radius:50%}.calm .hero{background:#e2eee7;color:#183d33;border:1px solid #d2e2d8}.calm .hero .progress{background:#c8dcd1}.calm .hero .progress span{background:#205b4c;width:68%}.calm .task{background:transparent;border-bottom:1px solid #dfe6e0;border-radius:0;padding-left:0;padding-right:0;margin:0}.calm .task-icon{background:#edf2eb;border-radius:50%}.calm .reward{color:#205b4c}.calm .check{border-color:#b8c9bf;border-radius:50%}.calm .done .check{background:#205b4c;color:white;border-color:#205b4c}.calm .navbar{background:#fbfcf9}.calm .nav.active{color:#205b4c}.calm .tab{background:#e9eeea;color:#65776f}.calm .tab.active{background:#205b4c;color:white}.calm .goal{background:#eef3e9;border:1px solid #dce7d7}.calm .goal .progress{background:#d9e4d4}.calm .goal .progress span{background:#205b4c;width:82%}.calm .reward-card{background:#f1f4ef;border:1px solid #e1e8e1;border-radius:14px}.calm .reward-card:nth-child(2){background:#edf4f2}.calm .reward-card:nth-child(3){background:#f4f2ea}.calm .reward-card:nth-child(4){background:#f2eef3}.calm .price{color:#205b4c}.calm .panel li:before{color:#386d5e}.calm .tag{background:#d8e3dc;color:#365b50}.calm .stat{background:#eef2ed}.calm .banner{background:#e9f0d2}.calm .button{background:#205b4c;color:#fff}
+</style>
+</head>
+<body>
+
+<section class="board warm">
+  <div class="eyebrow">Семейный круг · концепция 01</div>
+  <h1>Тёплый дом</h1><p class="subtitle">Дружелюбный семейный органайзер с мягкой игровой мотивацией</p>
+  <div class="variant">УНИВЕРСАЛЬНЫЙ</div>
+  <div class="content">
+    <div class="phone-wrap"><div class="phone"><div class="status"><span>9:41</span><span>● ● ▰</span></div><div class="screen">
+      <div class="topline"><div class="profile"><div class="avatar">В</div><div><div class="hello">Привет, Вероника!</div><div class="name">Мои дела</div></div></div><div class="coin">✦ 145</div></div>
+      <div class="datechips"><div class="day">ПН<b>1</b></div><div class="day">ВТ<b>2</b></div><div class="day">СР<b>3</b></div><div class="day">ЧТ<b>4</b></div><div class="day active">ПТ<b>5</b></div><div class="day">СБ<b>6</b></div><div class="day">ВС<b>7</b></div></div>
+      <div class="hero"><h3>Сегодня молодец!</h3><p>3 из 5 дел уже завершены</p><div class="big-number">+35 ✦</div><p>заработано сегодня</p><div class="progress"><span></span></div></div>
+      <div class="section-head"><h4>Осталось на сегодня</h4><span>Все задания →</span></div>
+      <div class="task"><div class="task-icon">📚</div><div class="task-body"><div class="task-title">Прочитать 20 минут</div><div class="task-meta">Учёба · до 19:00</div></div><div class="reward">+15 ✦</div><div class="check"></div></div>
+      <div class="task"><div class="task-icon">🧸</div><div class="task-body"><div class="task-title">Убрать игрушки</div><div class="task-meta">Дом · своя комната</div></div><div class="reward">+10 ✦</div><div class="check"></div></div>
+      <div class="task done"><div class="task-icon">🤝</div><div class="task-body"><div class="task-title">Помочь маме с ужином</div><div class="task-meta">Забота · подтверждено</div></div><div class="reward">+15 ✦</div><div class="check">✓</div></div>
+      <div class="navbar"><div class="nav active"><i>⌂</i>Сегодня</div><div class="nav"><i>♧</i>Семья</div><div class="nav"><i>🎁</i>Награды</div><div class="nav"><i>⚙</i>Ещё</div></div>
+    </div></div><div class="phone-label">ГЛАВНЫЙ ЭКРАН · РЕБЁНОК</div></div>
+    <div class="phone-wrap"><div class="phone"><div class="status"><span>9:41</span><span>● ● ▰</span></div><div class="screen">
+      <div class="topline"><div><div class="hello muted small">Магазин семьи</div><div class="screen-title">Награды</div></div><div class="coin">✦ 145</div></div>
+      <div class="tabs"><div class="tab active">Для меня</div><div class="tab">Для семьи</div></div>
+      <div class="goal"><div class="goal-top"><div class="goal-icon">🎬</div><div class="goal-cost">150 ✦</div></div><div class="goal-name">Выбрать фильм на вечер</div><div class="small muted">Осталось всего 5 искр</div><div class="progress"><span></span></div></div>
+      <div class="section-head"><h4>Можно получить</h4><span>3 доступны</span></div>
+      <div class="reward-grid"><div class="reward-card"><span class="rico">🎮</span><b>30 минут игр</b><div class="price">60 ✦ · Обменять</div></div><div class="reward-card"><span class="rico">🍦</span><b>Любимое мороженое</b><div class="price">80 ✦ · Обменять</div></div><div class="reward-card"><span class="rico">🛝</span><b>Поход в парк</b><div class="price">120 ✦ · Обменять</div></div><div class="reward-card locked"><span class="rico">🎁</span><b>Новая книга</b><div class="price">250 ✦</div></div></div>
+      <div class="banner" style="background:#eef6f2;margin-top:18px">Для взрослых — свои награды: вечер без готовки, час для себя или выбор фильма.</div>
+      <div class="navbar"><div class="nav"><i>⌂</i>Сегодня</div><div class="nav"><i>♧</i>Семья</div><div class="nav active"><i>🎁</i>Награды</div><div class="nav"><i>⚙</i>Ещё</div></div>
+    </div></div><div class="phone-label">КАТАЛОГ НАГРАД</div></div>
+    <aside class="panel"><h3>Дом, а не соревнование</h3><p>Главный акцент — личные дела и близкая цель. Валюта заметна, но не превращает семью в таблицу рейтинга.</p><ul><li>Крупные карточки и тёплые цвета подходят детям и взрослым</li><li>Категории «Дом», «Учёба» и «Забота» различаются значками</li><li>Ближайшая награда всегда показывает понятный прогресс</li><li>Отдельные каталоги наград для детей, взрослых и всей семьи</li></ul><b class="small">ПАЛИТРА</b><div class="palette"><div class="swatch" style="background:#ef6b52"></div><div class="swatch" style="background:#2f7d6d"></div><div class="swatch" style="background:#f7c95c"></div><div class="swatch" style="background:#fffaf4"></div></div><span class="tag">мягкие формы</span><span class="tag">дружелюбно</span><span class="tag">семейно</span><p class="note">Рекомендую как сбалансированный вариант: эмоциональный для детей, но не выглядит «только для малышей».</p></aside>
+  </div>
+</section>
+
+<section class="board playful">
+  <div class="eyebrow">Семейный круг · концепция 02</div>
+  <h1>Семейная миссия</h1><p class="subtitle">Яркая игра с уровнями, сериями и общим приключением</p>
+  <div class="variant">ИГРОВОЙ</div>
+  <div class="content">
+    <div class="phone-wrap"><div class="phone"><div class="status"><span>9:41</span><span>● ● ▰</span></div><div class="screen">
+      <div class="topline"><div class="profile"><div class="avatar">В</div><div><div class="hello">Капитан Вероника</div><div class="name">Уровень 7</div></div></div><div class="coin">★ 145</div></div>
+      <div class="hero"><div class="level-ring"><b>7</b><span>УРОВЕНЬ</span></div><h3 style="text-align:center">До нового уровня 55 ★</h3><div class="progress"><span></span></div><p style="text-align:center;margin-top:9px">Серия: 6 дней подряд 🔥</p></div>
+      <div class="family-row"><div class="member"><div class="avatar">П</div>Папа<b>240 ★</b></div><div class="member"><div class="avatar" style="background:#4adbc8">М</div>Мама<b>215 ★</b></div><div class="member"><div class="avatar">В</div>Вероника<b>145 ★</b></div><div class="member"><div class="avatar" style="background:#ff8a74">М</div>Младшая<b>70 ★</b></div></div>
+      <div class="section-head"><h4>Задания дня</h4><span>2 / 5</span></div>
+      <div class="task quest"><div class="task-icon">📚</div><div class="task-body"><span class="badge">УЧЁБА</span><div class="task-title">Чтение · 20 минут</div></div><div class="reward">+15 ★</div><div class="check"></div></div>
+      <div class="task quest" style="border-color:#4adbc8"><div class="task-icon">🧸</div><div class="task-body"><span class="badge" style="background:#9b8aff">ДОМ</span><div class="task-title">Спасти комнату от хаоса</div></div><div class="reward">+10 ★</div><div class="check"></div></div>
+      <div class="task done"><div class="task-icon">🤝</div><div class="task-body"><div class="task-title">Миссия помощи выполнена</div></div><div class="reward">+15 ★</div><div class="check">✓</div></div>
+      <div class="navbar"><div class="nav active"><i>⚔</i>Задания</div><div class="nav"><i>♧</i>Команда</div><div class="nav"><i>🎁</i>Сокровища</div><div class="nav"><i>⚙</i>Ещё</div></div>
+    </div></div><div class="phone-label">ГЛАВНЫЙ ЭКРАН · МИССИИ</div></div>
+    <div class="phone-wrap"><div class="phone"><div class="status"><span>9:41</span><span>● ● ▰</span></div><div class="screen">
+      <div class="topline"><div><div class="hello muted small">Награды за приключения</div><div class="screen-title">Сокровища</div></div><div class="coin">★ 145</div></div>
+      <div class="tabs"><div class="tab active">Мои</div><div class="tab">Командные</div></div>
+      <div class="goal"><div class="goal-top"><div class="goal-icon">🎬</div><div class="goal-cost">150 ★</div></div><div class="goal-name">Главный приз недели</div><div class="small muted">Выбрать семейный фильм</div><div class="progress"><span></span></div><div class="small" style="margin-top:9px;color:#4adbc8">97% собрано — почти готово!</div></div>
+      <div class="section-head"><h4>Сундук наград</h4><span>Выбери приз</span></div>
+      <div class="reward-grid"><div class="reward-card available"><span class="rico">🎮</span><b>+30 минут игр</b><div class="price">60 ★ · Открыть</div></div><div class="reward-card available"><span class="rico">🍦</span><b>Мороженое</b><div class="price">80 ★ · Открыть</div></div><div class="reward-card"><span class="rico">🛝</span><b>Большой поход в парк</b><div class="price">120 ★ · Открыть</div></div><div class="reward-card locked"><span class="rico">🔒</span><b>Новая книга</b><div class="price">250 ★</div></div></div>
+      <div class="banner" style="background:#29234b;border:1px solid #ffffff12">🏆 Общая награда: пицца в субботу. Вся семья собрала 670 из 800 ★</div>
+      <div class="navbar"><div class="nav"><i>⚔</i>Задания</div><div class="nav"><i>♧</i>Команда</div><div class="nav active"><i>🎁</i>Сокровища</div><div class="nav"><i>⚙</i>Ещё</div></div>
+    </div></div><div class="phone-label">МАГАЗИН · СОКРОВИЩА</div></div>
+    <aside class="panel"><h3>Максимум вовлечения</h3><p>Каждое действие ощущается как шаг в игре: уровень, серия, командная цель и награда с яркой обратной связью.</p><ul><li>Личный уровень и серия поддерживают ежедневный интерес</li><li>Общая командная цель объединяет вместо соперничества</li><li>Для детей — «миссии», для взрослых можно оставить обычные «задания»</li><li>Тёмная тема выгодно подсвечивает награды и достижения</li></ul><b class="small">ПАЛИТРА</b><div class="palette"><div class="swatch" style="background:#7c5cfc"></div><div class="swatch" style="background:#ffd84d"></div><div class="swatch" style="background:#4adbc8"></div><div class="swatch" style="background:#17152e"></div></div><span class="tag">энергично</span><span class="tag">уровни</span><span class="tag">детям</span><p class="note">Самый эффектный вариант, но игровых элементов больше. Взрослым можно показывать упрощённый вид без рангов и серий.</p></aside>
+  </div>
+</section>
+
+<section class="board calm">
+  <div class="eyebrow">Семейный круг · концепция 03</div>
+  <h1>Общий ритм</h1><p class="subtitle">Спокойный семейный сервис с ясным балансом и вкладом каждого</p>
+  <div class="variant">МИНИМАЛИЗМ</div>
+  <div class="content">
+    <div class="phone-wrap"><div class="phone"><div class="status"><span>9:41</span><span>● ● ▰</span></div><div class="screen">
+      <div class="topline"><div class="profile"><div class="avatar">А</div><div><div class="hello">Пятница, 5 декабря</div><div class="name">Алексей</div></div></div><div class="sync">↻</div></div>
+      <div class="hero"><p>ЛИЧНЫЙ БАЛАНС</p><div class="big-number">320 ✦</div><p>80 искр заработано на этой неделе</p><div class="progress"><span></span></div></div>
+      <div class="statrow"><div class="stat"><b>4 / 6</b><span>дела сегодня</span></div><div class="stat"><b>68%</b><span>неделя семьи</span></div></div>
+      <div class="section-head"><h4>Мой план</h4><span>Фильтр · Все</span></div>
+      <div class="task done"><div class="task-icon">🍽</div><div class="task-body"><div class="task-title">Разобрать посудомойку</div><div class="task-meta">Дом · 08:30</div></div><div class="reward">+10 ✦</div><div class="check">✓</div></div>
+      <div class="task"><div class="task-icon">📖</div><div class="task-body"><div class="task-title">Помочь с уроками</div><div class="task-meta">Забота · 18:00</div></div><div class="reward">+15 ✦</div><div class="check"></div></div>
+      <div class="task"><div class="task-icon">🧹</div><div class="task-body"><div class="task-title">Протереть пыль</div><div class="task-meta">Дом · до субботы</div></div><div class="reward">+20 ✦</div><div class="check"></div></div>
+      <div class="task"><div class="task-icon">🌿</div><div class="task-body"><div class="task-title">Полить цветы</div><div class="task-meta">Дом · 20:00</div></div><div class="reward">+5 ✦</div><div class="check"></div></div>
+      <div class="navbar"><div class="nav active"><i>☑</i>План</div><div class="nav"><i>♧</i>Семья</div><div class="nav"><i>▱</i>Баланс</div><div class="nav"><i>⚙</i>Ещё</div></div>
+    </div></div><div class="phone-label">ГЛАВНЫЙ ЭКРАН · ВЗРОСЛЫЙ</div></div>
+    <div class="phone-wrap"><div class="phone"><div class="status"><span>9:41</span><span>● ● ▰</span></div><div class="screen">
+      <div class="topline"><div><div class="hello muted small">Семейный кошелёк</div><div class="screen-title">Баланс и награды</div></div><div class="coin">✦ 320</div></div>
+      <div class="tabs"><div class="tab active">Взрослым</div><div class="tab">Детям</div><div class="tab">Семье</div></div>
+      <div class="goal"><div class="goal-top"><div class="goal-icon">☕</div><div class="goal-cost">200 ✦</div></div><div class="goal-name">Вечер без готовки</div><div class="small muted">Награда уже доступна</div><div class="progress"><span></span></div><div class="button">Обменять за 200 ✦</div></div>
+      <div class="section-head"><h4>Каталог для взрослых</h4><span>История →</span></div>
+      <div class="list-row"><div class="task-icon">🎬</div><div><b>Выбор фильма</b><div class="tiny muted" style="margin-top:4px">Для всей семьи</div></div><div class="reward">100 ✦</div></div>
+      <div class="list-row"><div class="task-icon">📚</div><div><b>Час для себя</b><div class="tiny muted" style="margin-top:4px">Личная награда</div></div><div class="reward">120 ✦</div></div>
+      <div class="list-row"><div class="task-icon">🍕</div><div><b>Ужин без готовки</b><div class="tiny muted" style="margin-top:4px">Семейная договорённость</div></div><div class="reward">200 ✦</div></div>
+      <div class="banner">Синхронизировано с Яндекс Диском<br><span class="muted">Сегодня, 09:38 · изменений нет</span></div>
+      <div class="navbar"><div class="nav"><i>☑</i>План</div><div class="nav"><i>♧</i>Семья</div><div class="nav active"><i>▱</i>Баланс</div><div class="nav"><i>⚙</i>Ещё</div></div>
+    </div></div><div class="phone-label">ВЗРОСЛЫЕ НАГРАДЫ</div></div>
+    <aside class="panel"><h3>Спокойно и по-взрослому</h3><p>В центре — план, баланс и прозрачная история. Меньше украшений, больше воздуха и привычных списков.</p><ul><li>Одинаково естественно выглядит для родителей и старших детей</li><li>У взрослых собственные задачи, награды и сводка недели</li><li>Личный баланс отделён от общего прогресса семьи</li><li>Состояние синхронизации видно без лишних технических деталей</li></ul><b class="small">ПАЛИТРА</b><div class="palette"><div class="swatch" style="background:#205b4c"></div><div class="swatch" style="background:#d9ed92"></div><div class="swatch" style="background:#e2eee7"></div><div class="swatch" style="background:#fbfcf9"></div></div><span class="tag">лаконично</span><span class="tag">надолго</span><span class="tag">взрослым</span><p class="note">Самый сдержанный вариант. Для младших детей можно добавить более крупные значки и упрощённый экран без статистики.</p></aside>
+  </div>
+</section>
+</body></html>
