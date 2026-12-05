@@ -73,7 +73,7 @@ fun TodayScreen(
                     Text("УРОВЕНЬ $level", color = Coral, fontSize = 12.sp, fontWeight = FontWeight.Black)
                     Text(member.name, fontSize = 27.sp, fontWeight = FontWeight.Black, color = WarmText)
                     Text("Искрик Домландии", fontSize = 12.sp, color = Color(0xFF8A6E60))
-                    Text("Серия поддержки: каждый день важен", fontSize = 11.sp, color = DeepTeal, modifier = Modifier.padding(top = 10.dp)
+                    Text("Серия поддержки: каждый день важен", fontSize = 11.sp, color = DeepTeal, modifier = Modifier.padding(top = 10.dp))
                 }
                 MemberAvatar(member.id, modifier = Modifier
                     .size(172.dp)
