@@ -1,0 +1,44 @@
+package ru.udavkaa.familycircle.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FamilyStateTest {
+    @Test
+    fun childTaskRequiresApprovalBeforeBalance() {
+        var state = FamilyState.defaultState()
+        val task = state.tasks.first { it.id == "vivi-reading" }
+        state = state.withOperation(Operation("submit-1", OperationType.SUBMIT, "vivi", task.id, task.reward, 1))
+        assertEquals(TaskStatus.PENDING, state.statusOf(task.id))
+        assertEquals(0, state.balance("vivi"))
+        state = state.withOperation(Operation("approve-1", OperationType.APPROVE, "vivi", task.id, task.reward, 2))
+        assertEquals(TaskStatus.APPROVED, state.statusOf(task.id))
+        assertEquals(15, state.balance("vivi"))
+        assertEquals(1, state.level("vivi"))
+    }
+
+    @Test
+    fun rewardRedeemDecreasesBalance() {
+        var state = FamilyState.defaultState()
+        state = state.withOperation(Operation("approve-1", OperationType.APPROVE, "vivi", "vivi-reading", 100, 1))
+        state = state.withOperation(Operation("redeem-1", OperationType.REDEEM, "vivi", "games-30", 60, 2))
+        assertEquals(40, state.balance("vivi"))
+        assertEquals(100, state.totalEarned())
+    }
+
+    @Test
+    fun mergeDeduplicatesOfflineOperations() {
+        val local = FamilyState.defaultState().withOperation(
+            Operation("shared-id", OperationType.APPROVE, "vivi", "vivi-reading", 15, 1), 1
+        )
+        val remote = local.withOperation(
+            Operation("remote-id", OperationType.APPROVE, "boom", "boom-dishes", 10, 2), 2
+        )
+        val merged = local.mergedWith(remote, 3)
+        assertEquals(2, merged.operations.size)
+        assertEquals(1, merged.operations.count { it.id == "shared-id" })
+        assertEquals(25, merged.totalEarned())
+        assertEquals(15, merged.balance("vivi"))
+        assertEquals(10, merged.balance("boom"))
+    }
+}
