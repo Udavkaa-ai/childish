@@ -7,8 +7,6 @@
   "modelId": "byte-plus-seedream-5-5",
   "mode": "image2image",
   "settings": {
-    "resolution": "2K",
-    "pixelSize": [1776, 2368],
     "aspectRatio": "3:4",
     "background": "transparent",
     "format": "png"
@@ -16,17 +14,18 @@
   "characters": [
     {
       "id": "boom",
-      "revision": 3,
-      "change": "Большие круглые уши и единая форма искры без центрального круга",
-      "historyId": "5m74jfYVobJNPXcFicRJ",
-      "resourceId": "RPDaozNiSm57Pzu1PX87",
-      "url": "https://cdn.openart.ai/openart-ai/production/2026-12/create-image/D6Ac68yG2drr1jnnFfle/02179647166849615b33ccaa151d3ed7feaaa761bc71c37654bda_1796471687345_e1b043f0.png"
+      "revision": 4,
+      "change": "Добавлен маленький тёмный носик",
+      "source": "user-supplied OpenArt result",
+      "sourceFileName": "openart-0217964772870010eb6750cc7dc4c5e11333efa00d940eeac9118_1796477299248_b3294bce (1).png",
+      "resolution": "864x1152"
     },
     {
       "id": "mima",
       "revision": 1,
       "historyId": "spaqxKhKzQFvSijkaT8j",
       "resourceId": "wdHkPR1j78PN7tywxsL4",
+      "resolution": "1776x2368",
       "url": "https://cdn.openart.ai/openart-ai/production/2026-12/create-image/D6Ac68yG2drr1jnnFfle/021796469059421a6a4fa205cad9389410edbf7cc69b7de544d71_1796469078795_35a4ef39.png"
     },
     {
@@ -35,6 +34,7 @@
       "change": "Мягкая поднятая ладонь без одиночного торчащего пальца",
       "historyId": "tDBuZnMFlFXxmh8aS0RO",
       "resourceId": "llZCs3FRHQ8zKDq5CDZw",
+      "resolution": "1776x2368",
       "url": "https://cdn.openart.ai/openart-ai/production/2026-12/create-image/D6Ac68yG2drr1jnnFfle/021796470158933ec39001cad8ae999c8f17eed1b37944e102575_1796470177018_4316af6b.png"
     },
     {
@@ -43,6 +43,7 @@
       "change": "Пудрово-розовая шерсть, круглые уши и розовая искра в цвет шерсти",
       "historyId": "Wjw9pWUb2BuXW3SPiDcr",
       "resourceId": "CkV7amHbYan7MiVxoAsb",
+      "resolution": "1776x2368",
       "url": "https://cdn.openart.ai/openart-ai/production/2026-12/create-image/D6Ac68yG2drr1jnnFfle/0217964716719508792bd17575462d883d5a21b523815c5d00599_1796471692095_ee281f3c.png"
     }
   ]
