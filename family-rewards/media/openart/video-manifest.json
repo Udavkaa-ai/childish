@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "format": {
+    "container": "mp4",
+    "codec": "h264",
+    "aspectRatio": "16:9",
+    "width": 1280,
+    "height": 720,
+    "fps": 24,
+    "audio": "optional"
+  },
+  "slots": [
+    {
+      "id": "domlandia_intro",
+      "title": "Искрики просыпаются",
+      "kind": "world_intro",
+      "status": "reserved",
+      "durationSec": 6,
+      "characters": ["boom", "mima", "vivi", "pippa"],
+      "poster": "posters/domlandia_intro.jpg",
+      "video": "episodes/domlandia_intro.mp4"
+    },
+    {
+      "id": "kitchen_volcano_intro",
+      "title": "Тайна Кухонного вулкана",
+      "kind": "chapter_intro",
+      "chapter": 1,
+      "status": "reserved",
+      "durationSec": 8,
+      "characters": ["boom", "mima", "vivi", "pippa"],
+      "poster": "posters/kitchen_volcano_intro.jpg",
+      "video": "episodes/kitchen_volcano_intro.mp4"
+    },
+    {
+      "id": "kitchen_volcano_finale",
+      "title": "Тёплый очаг горит",
+      "kind": "chapter_finale",
+      "chapter": 1,
+      "status": "reserved",
+      "durationSec": 8,
+      "characters": ["boom", "mima", "vivi", "pippa"],
+      "poster": "posters/kitchen_volcano_finale.jpg",
+      "video": "episodes/kitchen_volcano_finale.mp4"
+    }
+  ]
+}
