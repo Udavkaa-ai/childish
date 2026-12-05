@@ -1,0 +1,44 @@
+{
+  "verifiedAt": "2026-12-05",
+  "surface": "OpenArt Character & World library",
+  "characters": [
+    {
+      "id": "boom",
+      "name": "Boom",
+      "registeredBy": "user",
+      "voice": "Пользовательский клонированный голос",
+      "verifiedInLibrary": "подтверждено пользователем"
+    },
+    {
+      "id": "mima",
+      "name": "Mima",
+      "registeredBy": "agent via in-app browser",
+      "voice": "не назначен",
+      "verifiedInLibrary": true
+    },
+    {
+      "id": "vivi",
+      "name": "Vivi",
+      "registeredBy": "agent via in-app browser",
+      "voice": "не назначен",
+      "verifiedInLibrary": true
+    },
+    {
+      "id": "pippa",
+      "name": "Pippa",
+      "registeredBy": "agent via in-app browser",
+      "voice": "не назначен",
+      "verifiedInLibrary": true
+    }
+  ],
+  "privacy": "Голосовые ID и исходные записи не сохраняются в репозитории",
+  "videoBudget": {
+    "creditsPerVideo": 400,
+    "plannedVideosMin": 3,
+    "plannedVideosMax": 4,
+    "estimatedTotalMin": 1200,
+    "estimatedTotalMax": 1600,
+    "experimentalVideosAllowed": false,
+    "status": "запускать только после отдельного подтверждения пользователя"
+  }
+}
