@@ -28,7 +28,17 @@ jobs:
 
       - name: Run unit tests and build debug APK
         working-directory: family-rewards/android
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace 2>&1 | tee build-output.log
+
+      - name: Upload build log on any result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-circle-build-log
+          path: family-rewards/android/build-output.log
+          if-no-files-found: ignore
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
