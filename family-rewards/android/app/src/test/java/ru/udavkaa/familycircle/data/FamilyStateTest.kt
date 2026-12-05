@@ -8,10 +8,10 @@ class FamilyStateTest {
     fun childTaskRequiresApprovalBeforeBalance() {
         var state = FamilyState.defaultState()
         val task = state.tasks.first { it.id == "vivi-reading" }
-        state = state.withOperation(Operation("submit-1", OperationType.SUBMIT, "vivi", task.id, task.reward, 1))
+        state = state.withOperation(Operation("submit-1", OperationType.SUBMIT, "vivi", task.id, task.reward, 1), 1)
         assertEquals(TaskStatus.PENDING, state.statusOf(task.id))
         assertEquals(0, state.balance("vivi"))
-        state = state.withOperation(Operation("approve-1", OperationType.APPROVE, "vivi", task.id, task.reward, 2))
+        state = state.withOperation(Operation("approve-1", OperationType.APPROVE, "vivi", task.id, task.reward, 2), 2)
         assertEquals(TaskStatus.APPROVED, state.statusOf(task.id))
         assertEquals(15, state.balance("vivi"))
         assertEquals(1, state.level("vivi"))
@@ -20,8 +20,8 @@ class FamilyStateTest {
     @Test
     fun rewardRedeemDecreasesBalance() {
         var state = FamilyState.defaultState()
-        state = state.withOperation(Operation("approve-1", OperationType.APPROVE, "vivi", "vivi-reading", 100, 1))
-        state = state.withOperation(Operation("redeem-1", OperationType.REDEEM, "vivi", "games-30", 60, 2))
+        state = state.withOperation(Operation("approve-1", OperationType.APPROVE, "vivi", "vivi-reading", 100, 1), 1)
+        state = state.withOperation(Operation("redeem-1", OperationType.REDEEM, "vivi", "games-30", 60, 2), 2)
         assertEquals(40, state.balance("vivi"))
         assertEquals(100, state.totalEarned())
     }
@@ -40,5 +40,16 @@ class FamilyStateTest {
         assertEquals(25, merged.totalEarned())
         assertEquals(15, merged.balance("vivi"))
         assertEquals(10, merged.balance("boom"))
+    }
+
+    @Test
+    fun rejectedTaskCanBeSubmittedAgain() {
+        var state = FamilyState.defaultState()
+        state = state.withOperation(Operation("submit-1", OperationType.SUBMIT, "vivi", "vivi-reading", 15, 1), 1)
+        state = state.withOperation(Operation("reject-1", OperationType.REJECT, "vivi", "vivi-reading", 0, 2), 2)
+        assertEquals(TaskStatus.REJECTED, state.statusOf("vivi-reading"))
+        state = state.withOperation(Operation("submit-2", OperationType.SUBMIT, "vivi", "vivi-reading", 15, 3), 3)
+        assertEquals(TaskStatus.PENDING, state.statusOf("vivi-reading"))
+        assertEquals(0, state.balance("vivi"))
     }
 }
