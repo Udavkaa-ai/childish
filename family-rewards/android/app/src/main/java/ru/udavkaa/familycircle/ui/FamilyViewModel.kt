@@ -7,22 +7,35 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import ru.udavkaa.familycircle.data.Category
 import ru.udavkaa.familycircle.data.FamilyRepository
-import ru.udavkaa.familycircle.data.FamilyState
+import ru.udavkaa.familycircle.data.FamilyTask
 import ru.udavkaa.familycircle.data.Member
 import ru.udavkaa.familycircle.data.Reward
+import ru.udavkaa.familycircle.data.Role
 
 class FamilyViewModel(private val repository: FamilyRepository) : ViewModel() {
     val state = repository.state
     val syncStatus = repository.syncStatus
-    val activeMemberId = MutableStateFlow("vivi")
+    val activeMemberId = MutableStateFlow(repository.activeMemberId)
+    val profileChosen = MutableStateFlow(repository.hasChosenProfile)
     val activeTab = MutableStateFlow(AppTab.TODAY)
     val showAddTask = MutableStateFlow(false)
     val syncing = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)
 
     fun selectMember(member: Member) {
+        repository.activeMemberId = member.id
         activeMemberId.value = member.id
         activeTab.value = AppTab.TODAY
+    }
+
+    fun confirmProfile() {
+        repository.hasChosenProfile = true
+        profileChosen.value = true
+    }
+
+    fun showProfilePicker() {
+        repository.hasChosenProfile = false
+        profileChosen.value = false
     }
 
     fun selectTab(tab: AppTab) {
@@ -34,7 +47,7 @@ class FamilyViewModel(private val repository: FamilyRepository) : ViewModel() {
             val task = state.value.tasks.first { it.id == taskId }
             repository.completeTask(task)
         }.onSuccess {
-            message.value = if (state.value.members.first { it.id == activeMemberId.value }.role == ru.udavkaa.familycircle.data.Role.CHILD) {
+            message.value = if (state.value.members.first { it.id == activeMemberId.value }.role == Role.CHILD) {
                 "Задание отправлено родителям на проверку"
             } else {
                 "Искры начислены!"
@@ -67,6 +80,12 @@ class FamilyViewModel(private val repository: FamilyRepository) : ViewModel() {
                 showAddTask.value = false
                 message.value = "Задание добавлено"
             }.onFailure { message.value = it.message }
+    }
+
+    fun addTaskFromTemplate(template: FamilyTask) {
+        runCatching { repository.addTaskFromTemplate(template) }
+            .onSuccess { message.value = "Шаблон добавлен в задания дня" }
+            .onFailure { message.value = it.message }
     }
 
     fun synchronize() {

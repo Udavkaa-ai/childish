@@ -52,4 +52,20 @@ class FamilyStateTest {
         assertEquals(TaskStatus.PENDING, state.statusOf("vivi-reading"))
         assertEquals(0, state.balance("vivi"))
     }
+
+    @Test
+    fun templatesCoverEverydayFamilyTasks() {
+        val boom = TaskTemplates.forMember("boom")
+        assert(boom.any { it.title.contains("Почитать книгу") })
+        assert(boom.any { it.title.contains("Приготовить ужин") })
+        assert(boom.any { it.title.contains("Погладить") })
+        assert(boom.any { it.title.contains("магазин") })
+        assert(boom.any { it.title.contains("Загрузить посудомойку") })
+        assert(boom.any { it.title.contains("Разгрузить посудомойку") })
+        assert(boom.any { it.title.contains("Вымыть посуду") })
+        assert(boom.any { it.title.contains("Развесить бельё") })
+        assert(boom.any { it.title.contains("Отвезти ребёнка") })
+        assert(TaskTemplates.forMember("vivi").isNotEmpty())
+        assert(TaskTemplates.forMember("pippa").isNotEmpty())
+    }
 }

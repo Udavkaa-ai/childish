@@ -2,9 +2,16 @@ package ru.udavkaa.familycircle.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
@@ -24,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
 import ru.udavkaa.familycircle.data.Category
 import ru.udavkaa.familycircle.data.Role
@@ -33,6 +41,7 @@ fun FamilyApp(model: FamilyViewModel) {
     val state by model.state.collectAsState()
     val activeMemberId by model.activeMemberId.collectAsState()
     val activeTab by model.activeTab.collectAsState()
+    val profileChosen by model.profileChosen.collectAsState()
     val showAddTask by model.showAddTask.collectAsState()
     val syncing by model.syncing.collectAsState()
     val syncStatus by model.syncStatus.collectAsState()
@@ -47,23 +56,29 @@ fun FamilyApp(model: FamilyViewModel) {
         }
     }
 
-    Scaffold(
+    if (!profileChosen) {
+        ProfilePickerScreen(state, activeMemberId) { selected ->
+            model.selectMember(selected)
+            model.confirmProfile()
+        }
+    } else {
+        Scaffold(
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             NavigationBar {
                 AppTab.entries.forEach { tab ->
                     val (label, icon) = when (tab) {
-                        AppTab.TODAY -> "Сегодня" to "⌂"
-                        AppTab.WORLD -> "Домландия" to "⌖"
-                        AppTab.REWARDS -> "Награды" to "🎁"
-                        AppTab.FAMILY -> "Семья" to "♧"
+                        AppTab.TODAY -> "Сегодня" to Icons.Filled.Home
+                        AppTab.WORLD -> "Домландия" to Icons.Filled.Map
+                        AppTab.REWARDS -> "Награды" to Icons.Filled.CardGiftcard
+                        AppTab.FAMILY -> "Семья" to Icons.Filled.Groups
                     }
                     NavigationBarItem(
                         selected = activeTab == tab,
                         onClick = { model.selectTab(tab) },
-                        icon = { Text(icon) },
-                        label = { Text(label) }
+                        icon = { Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp)) },
+                        label = { Text(label, fontSize = 10.sp) }
                     )
                 }
             }
@@ -76,7 +91,9 @@ fun FamilyApp(model: FamilyViewModel) {
                 padding = padding,
                 onComplete = model::completeTask,
                 onSelectMember = model::selectMember,
-                onAddTask = { model.showAddTask.value = true }
+                onAddTask = { model.showAddTask.value = true },
+                onShowPicker = model::showProfilePicker,
+                onAddTemplate = model::addTaskFromTemplate
             )
             AppTab.WORLD -> WorldScreen(
                 state = state,
@@ -104,6 +121,8 @@ fun FamilyApp(model: FamilyViewModel) {
             )
         }
     }
+}
+}
 
     if (showAddTask) {
         AddTaskDialog(

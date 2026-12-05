@@ -17,9 +17,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +41,7 @@ import ru.udavkaa.familycircle.data.FamilyState
 import ru.udavkaa.familycircle.data.FamilyTask
 import ru.udavkaa.familycircle.data.Member
 import ru.udavkaa.familycircle.data.TaskStatus
+import ru.udavkaa.familycircle.data.TaskTemplates
 
 @Composable
 fun TodayScreen(
@@ -45,11 +50,14 @@ fun TodayScreen(
     padding: PaddingValues,
     onComplete: (String) -> Unit,
     onSelectMember: (Member) -> Unit,
-    onAddTask: () -> Unit
+    onAddTask: () -> Unit,
+    onShowPicker: () -> Unit,
+    onAddTemplate: (FamilyTask) -> Unit
 ) {
     val earned = state.earned(member.id)
     val level = state.level(member.id)
     val levelProgress = (earned % 100) / 100f
+    var showTemplates by remember(member.id) { mutableStateOf(false) }
     LazyColumn(
         contentPadding = PaddingValues(
             start = 20.dp,
@@ -60,6 +68,11 @@ fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { ScreenHeading("Моё приключение", "Привет, ${member.name}!", state.balance(member.id)) }
+        item {
+            TextButton(onClick = onShowPicker) {
+                Text("Я: ${member.name} · сменить профиль", color = Coral, fontWeight = FontWeight.Bold)
+            }
+        }
         item {
             Box(
                 modifier = Modifier
@@ -104,6 +117,26 @@ fun TodayScreen(
         item {
             OutlinedButton(onClick = onAddTask, modifier = Modifier.fillMaxWidth()) {
                 Text("＋  Новое задание")
+            }
+        }
+        item {
+            AppCard(container = Color.White) {
+                Column(modifier = Modifier.padding(13.dp)) {
+                    TextButton(onClick = { showTemplates = !showTemplates }) {
+                        Text(if (showTemplates) "Скрыть шаблоны" else "Шаблоны заданий (${TaskTemplates.forMember(member.id).size})", color = Coral, fontWeight = FontWeight.Bold)
+                    }
+                    if (showTemplates) {
+                        TaskTemplates.forMember(member.id).forEach { template ->
+                            Row(modifier = Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(template.title, fontSize = 12.sp, color = WarmText)
+                                    Text("${categoryLabel(template.category)} · +${template.reward} ✦", fontSize = 10.sp, color = DeepTeal)
+                                }
+                                TextButton(onClick = { onAddTemplate(template) }) { Text("＋", fontSize = 20.sp, color = Coral) }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

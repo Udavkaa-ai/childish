@@ -13,6 +13,18 @@ class FamilyRepository(private val context: Context) {
     val state: StateFlow<FamilyState> = _state
     val syncStatus = MutableStateFlow("Синхронизация ещё не выполнялась")
 
+    var activeMemberId: String
+        get() = disk.getString("active_member", "vivi") ?: "vivi"
+        set(value) {
+            disk.edit().putString("active_member", value).apply()
+        }
+
+    var hasChosenProfile: Boolean
+        get() = disk.getBoolean("has_chosen_profile", false)
+        set(value) {
+            disk.edit().putBoolean("has_chosen_profile", value).apply()
+        }
+
     var yandexToken: String
         get() = disk.getString("yandex_token", "").orEmpty()
         set(value) {
@@ -103,6 +115,14 @@ class FamilyRepository(private val context: Context) {
             updatedAtEpochMs = System.currentTimeMillis()
         ))
         return task
+    }
+
+    fun addTaskFromTemplate(template: FamilyTask): FamilyTask {
+        val existing = _state.value.tasks.firstOrNull {
+            it.memberId == template.memberId && it.title.equals(template.title, ignoreCase = true)
+        }
+        if (existing != null) return existing
+        return addTask(template.title, template.category, template.reward, template.memberId)
     }
 
     suspend fun synchronize(now: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {

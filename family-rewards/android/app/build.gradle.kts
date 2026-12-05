@@ -50,6 +50,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
+    implementation("androidx.compose.material:material-icons-extended:1.7.5")
 
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
