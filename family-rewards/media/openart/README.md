@@ -36,7 +36,7 @@
 ## Общий стилевой промпт
 
 ```text
-Warm 2D animated family fantasy, soft rounded monster characters, dark warm-brown outlines, subtle soft gradients, large expressive glossy eyes, cream bellies with a glowing four-point spark emblem, cozy handcrafted home-adventure world, coral / deep teal / sunny yellow / warm lavender palette, gentle cinematic lighting, clean simple shapes, full-body character acting, expressive but physically believable motion, family-friendly, no text, no logos, no extra limbs, no photorealism.
+Warm 2D animated family fantasy, soft rounded monster characters, dark warm-brown outlines, subtle soft gradients, large expressive glossy eyes, cream bellies with a glowing four-point spark emblem without a central circle, cozy handcrafted home-adventure world, coral / deep teal / powder pink / warm lavender palette, gentle cinematic lighting, clean simple shapes, full-body character acting, expressive but physically believable motion, family-friendly, no text, no logos, no extra limbs, no photorealism.
 ```
 
 ## Первый зарезервированный эпизод

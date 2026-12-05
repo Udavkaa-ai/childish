@@ -29,6 +29,7 @@
 - Мир: `design/characters/README.md`.
 - Семейный портрет: `design/characters/iskriki-family.png`.
 - Обновлённый интерфейс: `design/04-warm-rpg.png`.
+- Сравнение кино-версии и анимационного рига: `design/05-character-variants.png`.
 - Раздельные SVG и PNG персонажей: `design/characters/`.
 - Анимационный риг и базовые клипы: `design/characters/animation-rig.md`.
 - Зарезервированные OpenArt-эпизоды: `media/openart/`.
