@@ -12,10 +12,6 @@ media3 = "1.4.1"
 junit = "4.13.2"
 
 [libraries]
-android-application = { module = "com.android.application", version.ref = "agp" }
-kotlin-android = { module = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
-kotlin-compose = { module = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-kotlin-serialization = { module = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
