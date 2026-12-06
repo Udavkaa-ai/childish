@@ -157,3 +157,30 @@ data class FamilyState(
         }
     }
 }
+
+
+data class VideoSpec(
+    val id: String,
+    val title: String,
+    val description: String,
+    val remoteFileName: String,
+    val memberId: String? = null,
+    val localResource: String? = null
+)
+
+object MediaCatalog {
+    val familyVideos = listOf(
+        VideoSpec("family-chores", "Искры за семейные дела", "Вся семья завершает дела и отправляется на киновечер", "family-chores.mp4"),
+        VideoSpec("family-together", "Вместе быстрее", "Помощь друг другу превращается в семейную награду", "family-together.mp4")
+    )
+
+    val memberVideos = listOf(
+        VideoSpec("boom-help", "Папа Бум: дела сделаны", "Персональная искра Бума", "boom-help.mp4", "boom"),
+        VideoSpec("mima-care", "Мама Мима: дом сияет", "Персональная искра Мимы", "mima-care.mp4", "mima"),
+        VideoSpec("vivi-homework", "Виви: уроки готовы", "Учебники в рюкзаке — можно получать искорки!", "vivi-homework.mp4", "vivi", "vivi_homework"),
+        VideoSpec("pippa-letters", "Пиппа: буквы выучены", "Персональная искра Пиппы", "pippa-letters.mp4", "pippa")
+    )
+
+    fun forMember(memberId: String): VideoSpec = memberVideos.first { it.memberId == memberId }
+    fun byId(id: String): VideoSpec = (familyVideos + memberVideos).first { it.id == id }
+}
