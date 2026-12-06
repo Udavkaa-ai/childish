@@ -97,13 +97,15 @@ fun TodayScreen(
                     TextButton(onClick = { showTemplates = !showTemplates }) {
                         Text(if (showTemplates) "Скрыть шаблоны" else "Шаблоны заданий (${TaskTemplates.forMember(member.id).size})", color = Coral, fontWeight = FontWeight.Bold)
                     }
-                    if (showTemplates) TaskTemplates.forMember(member.id).forEach { template ->
-                        Row(modifier = Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(template.title, fontSize = 12.sp, color = WarmText)
-                                Text("${categoryLabel(template.category)} · +${template.reward} ✦", fontSize = 10.sp, color = DeepTeal)
+                    if (showTemplates) {
+                        TaskTemplates.forMember(member.id).forEach { template ->
+                            Row(modifier = Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(template.title, fontSize = 12.sp, color = WarmText)
+                                    Text("${categoryLabel(template.category)} · +${template.reward} ✦", fontSize = 10.sp, color = DeepTeal)
+                                }
+                                TextButton(onClick = { onAddTemplate(template) }) { Text("＋", fontSize = 20.sp, color = Coral) }
                             }
-                            TextButton(onClick = { onAddTemplate(template) }) { Text("＋", fontSize = 20.sp, color = Coral) }
                         }
                     }
                 }
