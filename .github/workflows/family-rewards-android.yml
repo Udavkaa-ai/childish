@@ -32,6 +32,17 @@ jobs:
           set -o pipefail
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace 2>&1 | tee build-output.log
 
+      - name: Show build errors in run summary
+        if: failure()
+        working-directory: family-rewards/android
+        run: |
+          {
+            echo '## Build errors'
+            echo '```text'
+            grep -E '^e:|error:|FAILURE:|What went wrong:|Execution failed|> [A-Za-z]' build-output.log | tail -80
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload build log on any result
         if: always()
         uses: actions/upload-artifact@v4
