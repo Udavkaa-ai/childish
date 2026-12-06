@@ -42,7 +42,7 @@ jobs:
             grep -E '^e:|error:|FAILURE:|What went wrong:|Execution failed|> [A-Za-z]' build-output.log | tail -80
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          grep -E '^e: ' build-output.log | tail -20 | while IFS= read -r line; do
+          grep -E '^e: ' build-output.log | head -30 | while IFS= read -r line; do
             echo "::error ::$line"
           done
 
