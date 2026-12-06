@@ -54,6 +54,17 @@ class FamilyStateTest {
     }
 
     @Test
+    fun mediaCatalogKeepsViviOfflineAndFamilyVideosRemote() {
+        val viviVideo = MediaCatalog.forTask(FamilyTask("study", "Уроки", Category.STUDY, 15, "vivi"))
+        assertEquals("vivi-homework", viviVideo.id)
+        assert(viviVideo.localResource != null)
+        assertEquals(2, MediaCatalog.familyVideos.size)
+        assert(MediaCatalog.familyVideos.all { it.localResource == null })
+        assert(MediaCatalog.familyVideos.all { it.remoteFileName.endsWith(".mp4") })
+        assertEquals("pippa-letters", MediaCatalog.forMember("pippa").id)
+    }
+
+    @Test
     fun templatesCoverEverydayFamilyTasks() {
         val boom = TaskTemplates.forMember("boom")
         assert(boom.any { it.title.contains("Почитать книгу") })

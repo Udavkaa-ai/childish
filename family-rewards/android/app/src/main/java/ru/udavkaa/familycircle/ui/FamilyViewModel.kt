@@ -9,6 +9,8 @@ import ru.udavkaa.familycircle.data.Category
 import ru.udavkaa.familycircle.data.FamilyRepository
 import ru.udavkaa.familycircle.data.FamilyTask
 import ru.udavkaa.familycircle.data.Member
+import ru.udavkaa.familycircle.data.MediaCatalog
+import ru.udavkaa.familycircle.data.VideoSpec
 import ru.udavkaa.familycircle.data.Reward
 import ru.udavkaa.familycircle.data.Role
 
@@ -21,6 +23,23 @@ class FamilyViewModel(private val repository: FamilyRepository) : ViewModel() {
     val showAddTask = MutableStateFlow(false)
     val syncing = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)
+    val playingVideo = MutableStateFlow<VideoSpec?>(null)
+
+    fun playVideo(spec: VideoSpec) { playingVideo.value = spec }
+    fun closeVideo() { playingVideo.value = null }
+    fun videoLink(videoId: String): String = repository.videoLink(videoId)
+
+    fun saveVideoLink(videoId: String, link: String) {
+        repository.saveVideoLink(videoId, link)
+        message.value = "Ссылка на видео сохранена"
+    }
+
+    suspend fun resolveVideo(spec: VideoSpec): String = repository.videos.resolve(
+        spec = spec,
+        publicLink = repository.videoLink(spec.id),
+        token = repository.yandexToken,
+        familyPath = repository.yandexPath
+    )
 
     fun selectMember(member: Member) {
         repository.activeMemberId = member.id

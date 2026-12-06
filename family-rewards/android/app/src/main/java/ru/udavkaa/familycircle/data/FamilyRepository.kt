@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 class FamilyRepository(private val context: Context) {
     private val disk = context.getSharedPreferences("family_secrets", Context.MODE_PRIVATE)
     private val diskClient = YandexDiskClient()
+    val videos = VideoRepository(context)
     private val _state = MutableStateFlow(load())
     val state: StateFlow<FamilyState> = _state
     val syncStatus = MutableStateFlow("Синхронизация ещё не выполнялась")
@@ -36,6 +37,12 @@ class FamilyRepository(private val context: Context) {
         set(value) {
             disk.edit().putString("yandex_path", value.trim()).apply()
         }
+
+    fun videoLink(videoId: String): String = disk.getString("video_link_$videoId", "").orEmpty()
+
+    fun saveVideoLink(videoId: String, link: String) {
+        disk.edit().putString("video_link_$videoId", link.trim()).apply()
+    }
 
     fun completeTask(task: FamilyTask, now: Long = System.currentTimeMillis()) {
         val member = _state.value.members.first { it.id == task.memberId }

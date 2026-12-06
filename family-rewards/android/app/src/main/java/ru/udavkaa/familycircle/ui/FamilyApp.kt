@@ -47,6 +47,7 @@ fun FamilyApp(model: FamilyViewModel) {
     val syncing by model.syncing.collectAsState()
     val syncStatus by model.syncStatus.collectAsState()
     val message by model.message.collectAsState()
+    val playingVideo by model.playingVideo.collectAsState()
     val member = state.members.first { it.id == activeMemberId }
     val snackbar = remember { SnackbarHostState() }
 
@@ -94,12 +95,14 @@ fun FamilyApp(model: FamilyViewModel) {
                 onSelectMember = model::selectMember,
                 onAddTask = { model.showAddTask.value = true },
                 onShowPicker = model::showProfilePicker,
-                onAddTemplate = model::addTaskFromTemplate
+                onAddTemplate = model::addTaskFromTemplate,
+                onPlayVideo = model::playVideo
             )
             AppTab.WORLD -> WorldScreen(
                 state = state,
                 member = member,
-                padding = padding
+                padding = padding,
+                onPlayVideo = model::playVideo
             )
             AppTab.REWARDS -> RewardsScreen(
                 state = state,
@@ -118,7 +121,9 @@ fun FamilyApp(model: FamilyViewModel) {
                 onSaveYandex = model::saveYandexSettings,
                 onSync = model::synchronize,
                 initialToken = model.yandexToken(),
-                initialPath = model.yandexPath()
+                initialPath = model.yandexPath(),
+                initialVideoLinks = model.videoLink("family-chores") to model.videoLink("family-together"),
+                onSaveVideoLink = model::saveVideoLink
             )
         }
     }
@@ -130,6 +135,9 @@ fun FamilyApp(model: FamilyViewModel) {
             onDismiss = { model.showAddTask.value = false },
             onConfirm = model::addTask
         )
+    }
+    playingVideo?.let { spec ->
+        VideoDialog(spec = spec, resolve = model::resolveVideo, onDismiss = model::closeVideo)
     }
 }
 

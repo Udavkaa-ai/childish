@@ -114,10 +114,14 @@ fun FamilyScreen(
     onSaveYandex: (String, String) -> Unit,
     onSync: () -> Unit,
     initialToken: String,
-    initialPath: String
+    initialPath: String,
+    initialVideoLinks: Pair<String, String>,
+    onSaveVideoLink: (String, String) -> Unit
 ) {
     var token by remember(initialToken) { mutableStateOf(initialToken) }
     var path by remember(initialPath) { mutableStateOf(initialPath) }
+    var familyChoresLink by remember(initialVideoLinks.first) { mutableStateOf(initialVideoLinks.first) }
+    var familyTogetherLink by remember(initialVideoLinks.second) { mutableStateOf(initialVideoLinks.second) }
     val pending = state.tasks.filter { state.statusOf(it.id) == TaskStatus.PENDING }
     LazyColumn(
         contentPadding = PaddingValues(
@@ -204,8 +208,35 @@ fun FamilyScreen(
                 }
             }
         }
+        item { SectionTitle("Видео на Яндекс Диске", "Скачать один раз") }
         item {
-            Text("Видео не входит в файл синхронизации. Для роликов используется MP4 / H.264, 1280 × 720, 16:9, 24 fps.", fontSize = 10.sp, color = Color(0xFF887B72))
+            AppCard(container = SoftLavender) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("Сложи MP4 в папку media рядом с family-circle.json:", fontWeight = FontWeight.Bold, color = WarmText, fontSize = 12.sp)
+                    Text("family-chores.mp4\nfamily-together.mp4\nvivi-homework.mp4", color = DeepTeal, fontSize = 11.sp)
+                    Text("С OAuth-токеном приложение найдёт файлы само. Можно вместо этого вставить публичные ссылки на два семейных ролика:", fontSize = 11.sp, color = WarmText)
+                    OutlinedTextField(
+                        value = familyChoresLink,
+                        onValueChange = { familyChoresLink = it },
+                        label = { Text("Ссылка: Искры за семейные дела") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = familyTogetherLink,
+                        onValueChange = { familyTogetherLink = it },
+                        label = { Text("Ссылка: Вместе быстрее") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(onClick = {
+                        onSaveYandex(token, path)
+                        onSaveVideoLink("family-chores", familyChoresLink)
+                        onSaveVideoLink("family-together", familyTogetherLink)
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Сохранить настройки видео") }
+                    Text("После первого скачивания ролик открывается из кэша телефона. Видео Виви уже встроено в приложение.", fontSize = 10.sp, color = WarmText)
+                }
+            }
         }
     }
 }
