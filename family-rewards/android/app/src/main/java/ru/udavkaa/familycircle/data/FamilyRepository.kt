@@ -45,6 +45,12 @@ class FamilyRepository(private val context: Context) {
             disk.edit().putString("yandex_path", value.trim()).apply()
         }
 
+    var fontScale: Float
+        get() = disk.getFloat("font_scale", 1.12f)
+        set(value) {
+            disk.edit().putFloat("font_scale", value.coerceIn(0.95f, 1.35f)).apply()
+        }
+
     fun videoLink(videoId: String): String = disk.getString("video_link_$videoId", "").orEmpty()
 
     fun saveVideoLink(videoId: String, link: String) {
@@ -53,7 +59,7 @@ class FamilyRepository(private val context: Context) {
 
     fun completeTask(task: FamilyTask, now: Long = System.currentTimeMillis()) {
         val member = _state.value.members.first { it.id == task.memberId }
-        val status = _state.value.statusOf(task.id)
+        val status = _state.value.statusOf(task, java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).toLocalDate())
         require(status == TaskStatus.NOT_STARTED || status == TaskStatus.REJECTED) { "Задание уже выполнено или ждёт проверки" }
         val operation = Operation(
             id = FamilyState.operationId(),
@@ -139,17 +145,50 @@ class FamilyRepository(private val context: Context) {
         return addTask(template.title, template.category, template.reward, template.memberId)
     }
 
+    fun updateSchedule(taskId: String, recurrence: Recurrence, weekDays: List<Int>, monthDay: Int) {
+        val current = _state.value
+        update(current.copy(
+            tasks = current.tasks.map {
+                if (it.id == taskId) it.copy(recurrence = recurrence, weekDays = weekDays, monthDay = monthDay) else it
+            },
+            revision = current.revision + 1,
+            updatedAtEpochMs = System.currentTimeMillis()
+        ))
+    }
+
     suspend fun synchronize(now: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
         require(yandexToken.isNotBlank()) { "Введите OAuth-токен Яндекс Диска" }
         require(yandexPath.isNotBlank()) { "Введите путь к файлу" }
         syncStatus.value = "Синхронизируем…"
         runCatching {
+            val previousIds = _state.value.operations.map { it.id }.toSet()
             val merged = diskClient.sync(yandexToken, yandexPath, _state.value, now)
             update(merged)
+            notifyNewPurchases(merged.operations.filter { it.id !in previousIds && it.type == OperationType.REDEEM })
             disk.edit().putLong("last_sync", now).apply()
             syncStatus.value = "Синхронизировано · ${java.text.SimpleDateFormat("HH:mm").format(java.util.Date(now))}"
         }.onFailure {
             syncStatus.value = "Офлайн: ${it.message ?: "ошибка синхронизации"}"
+        }
+    }
+
+    private fun notifyNewPurchases(purchases: List<Operation>) {
+        if (purchases.isEmpty()) return
+        if (android.os.Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val channel = android.app.NotificationChannel("family_rewards", "Семейные награды", android.app.NotificationManager.IMPORTANCE_DEFAULT)
+        manager.createNotificationChannel(channel)
+        purchases.filter { it.memberId != activeMemberId }.forEach { purchase ->
+            val person = _state.value.members.firstOrNull { it.id == purchase.memberId }?.name ?: "Член семьи"
+            val reward = _state.value.rewards.firstOrNull { it.id == purchase.refId }?.title ?: "новая награда"
+            val notification = android.app.Notification.Builder(context, "family_rewards")
+                .setSmallIcon(ru.udavkaa.familycircle.R.drawable.ic_launcher)
+                .setContentTitle("$person обменял искры")
+                .setContentText(reward)
+                .setStyle(android.app.Notification.BigTextStyle().bigText("$person получил награду: $reward"))
+                .setAutoCancel(true)
+                .build()
+            manager.notify(purchase.id.hashCode(), notification)
         }
     }
 
@@ -162,7 +201,8 @@ class FamilyRepository(private val context: Context) {
         val file = context.getFileStreamPath(DATA_FILE)
         return if (file.exists()) {
             runCatching {
-                FamilyStateJson.parser.decodeFromString(FamilyState.serializer(), file.readText())
+                val loaded = FamilyStateJson.parser.decodeFromString(FamilyState.serializer(), file.readText())
+                loaded.copy(rewards = (loaded.rewards + FamilyState.defaultState().rewards).distinctBy { it.id })
             }.getOrElse { FamilyState.defaultState() }
         } else {
             FamilyState.defaultState()

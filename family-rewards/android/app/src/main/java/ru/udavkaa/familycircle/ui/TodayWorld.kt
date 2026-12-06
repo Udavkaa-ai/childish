@@ -44,6 +44,14 @@ import ru.udavkaa.familycircle.data.MediaCatalog
 import ru.udavkaa.familycircle.data.VideoSpec
 import ru.udavkaa.familycircle.data.TaskStatus
 import ru.udavkaa.familycircle.data.TaskTemplates
+import ru.udavkaa.familycircle.data.OperationType
+import ru.udavkaa.familycircle.data.Recurrence
+import ru.udavkaa.familycircle.data.toLocalDate
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilterChip
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun TodayScreen(
@@ -55,13 +63,17 @@ fun TodayScreen(
     onAddTask: () -> Unit,
     onShowPicker: () -> Unit,
     onAddTemplate: (FamilyTask) -> Unit,
-    onPlayVideo: (VideoSpec) -> Unit
+    onPlayVideo: (VideoSpec) -> Unit,
+    onUpdateSchedule: (String, Recurrence, List<Int>, Int) -> Unit
 ) {
     val earned = state.earned(member.id)
     val level = state.level(member.id)
     val levelProgress = (earned % 100) / 100f
     val memberVideo = MediaCatalog.forMember(member.id)
+    val today = LocalDate.now()
+    val todayTasks = state.tasksFor(member.id, today)
     var showTemplates by remember(member.id) { mutableStateOf(false) }
+    var showSchedule by remember(member.id) { mutableStateOf(false) }
     LazyColumn(
         contentPadding = PaddingValues(
             start = 20.dp,
@@ -119,13 +131,29 @@ fun TodayScreen(
                 }
             }
         }
-        item { SectionTitle("Задания дня", "${state.tasks.count { it.memberId == member.id && state.statusOf(it.id) == TaskStatus.APPROVED }} / ${state.tasks.count { it.memberId == member.id }}") }
-        items(state.tasks.filter { it.memberId == member.id }) { task ->
-            TaskRow(task, state.statusOf(task.id), onComplete)
+        item { WeeklyStatsCard(state, member.id, today) }
+        item { AchievementHistory(state, member.id, today) }
+        item { SectionTitle("Задания дня", "${todayTasks.count { state.statusOf(it, today) == TaskStatus.APPROVED }} / ${todayTasks.size}") }
+        items(todayTasks) { task ->
+            TaskRow(task, state.statusOf(task, today), onComplete)
         }
         item {
             OutlinedButton(onClick = onAddTask, modifier = Modifier.fillMaxWidth()) {
                 Text("＋  Новое задание")
+            }
+        }
+        item {
+            AppCard(container = SoftTeal) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    TextButton(onClick = { showSchedule = !showSchedule }) {
+                        Text(if (showSchedule) "Скрыть расписание" else "📅  Настроить расписание", color = DeepTeal, fontWeight = FontWeight.Bold)
+                    }
+                    if (showSchedule) {
+                        state.tasks.filter { it.memberId == member.id }.forEach { task ->
+                            ScheduleEditor(task, onUpdateSchedule)
+                        }
+                    }
+                }
             }
         }
         item {
@@ -146,6 +174,108 @@ fun TodayScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeeklyStatsCard(state: FamilyState, memberId: String, today: LocalDate) {
+    val days = (6 downTo 0).map { today.minusDays(it.toLong()) }
+    val values = days.map { state.earnedOn(memberId, it) }
+    val maximum = maxOf(values.maxOrNull() ?: 0, 20)
+    AppCard(container = SoftLavender) {
+        Column(modifier = Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle("Моя неделя", "${values.sum()} ✦ за 7 дней")
+            Text("${days.count { state.completedOn(memberId, it) > 0 }} дня с достижениями · каждый шаг считается", fontSize = 12.sp, color = WarmText)
+            Row(modifier = Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                days.forEachIndexed { index, day ->
+                    val value = values[index]
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom, modifier = Modifier.weight(1f)) {
+                        Text(if (value > 0) "$value" else "", fontSize = 9.sp, color = DeepTeal, fontWeight = FontWeight.Bold)
+                        Box(modifier = Modifier.padding(vertical = 3.dp).width(24.dp).height(62.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.65f))) {
+                            Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height((8 + 52 * value / maximum).dp).background(if (index == 6) Coral else DeepTeal))
+                        }
+                        Text(day.format(DateTimeFormatter.ofPattern("EE", Locale("ru"))).take(2), fontSize = 10.sp, color = WarmText)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AchievementHistory(state: FamilyState, memberId: String, today: LocalDate) {
+    var expanded by remember(memberId) { mutableStateOf(false) }
+    AppCard {
+        Column(modifier = Modifier.padding(15.dp)) {
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "Скрыть историю" else "🏆  Мои заслуги по дням", color = Coral, fontWeight = FontWeight.Bold)
+            }
+            if (expanded) {
+                val dates = (0..13).map { today.minusDays(it.toLong()) }
+                var hasEntries = false
+                dates.forEach { date ->
+                    val entries = state.operations.filter {
+                        it.memberId == memberId && it.createdAt.toLocalDate() == date &&
+                            (it.type == OperationType.APPROVE || it.type == OperationType.REDEEM)
+                    }.sortedByDescending { it.createdAt }
+                    if (entries.isNotEmpty()) {
+                        hasEntries = true
+                        Text(date.format(DateTimeFormatter.ofPattern("d MMMM", Locale("ru"))), fontWeight = FontWeight.Black, color = DeepTeal, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+                        entries.forEach { operation ->
+                            val title = if (operation.type == OperationType.REDEEM) {
+                                "Награда: " + (state.rewards.firstOrNull { it.id == operation.refId }?.title ?: "покупка")
+                            } else {
+                                state.tasks.firstOrNull { it.id == operation.refId }?.title ?: "Достижение"
+                            }
+                            Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                SmallMemberAvatar(memberId, Modifier.size(34.dp))
+                                Text(title, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), fontSize = 12.sp, color = WarmText)
+                                Text(if (operation.type == OperationType.REDEEM) "−${operation.amount} ✦" else "+${operation.amount} ✦", fontSize = 11.sp, color = if (operation.type == OperationType.REDEEM) Coral else DeepTeal, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+                if (!hasEntries) Text("Первые достижения появятся здесь после выполнения заданий.", fontSize = 12.sp, color = WarmText)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScheduleEditor(task: FamilyTask, onSave: (String, Recurrence, List<Int>, Int) -> Unit) {
+    Column(modifier = Modifier.padding(vertical = 10.dp)) {
+        Text(task.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WarmText)
+        Text(when (task.recurrence) {
+            Recurrence.ONCE -> "Один раз"
+            Recurrence.DAILY -> "Каждый день"
+            Recurrence.WEEKLY -> "Выбранные дни недели"
+            Recurrence.MONTHLY -> "${task.monthDay}-е число каждого месяца"
+        }, fontSize = 11.sp, color = DeepTeal)
+        val choices = listOf(Recurrence.ONCE to "Раз", Recurrence.DAILY to "День", Recurrence.WEEKLY to "Неделя", Recurrence.MONTHLY to "Месяц")
+        choices.chunked(2).forEach { rowChoices ->
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                rowChoices.forEach { (type, label) ->
+                    FilterChip(selected = task.recurrence == type, onClick = { onSave(task.id, type, task.weekDays, task.monthDay) }, label = { Text(label, fontSize = 10.sp) })
+                }
+            }
+        }
+        if (task.recurrence == Recurrence.WEEKLY) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                listOf(1 to "П", 2 to "В", 3 to "С", 4 to "Ч", 5 to "П", 6 to "С", 7 to "В").forEach { (day, label) ->
+                    FilterChip(selected = day in task.weekDays, onClick = {
+                        val updated = if (day in task.weekDays) task.weekDays - day else task.weekDays + day
+                        if (updated.isNotEmpty()) onSave(task.id, task.recurrence, updated.sorted(), task.monthDay)
+                    }, label = { Text(label, fontSize = 9.sp) })
+                }
+            }
+        }
+        if (task.recurrence == Recurrence.MONTHLY) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { onSave(task.id, task.recurrence, task.weekDays, (task.monthDay - 1).coerceAtLeast(1)) }) { Text("−") }
+                    Text("${task.monthDay} число", fontWeight = FontWeight.Bold, color = WarmText)
+                    TextButton(onClick = { onSave(task.id, task.recurrence, task.weekDays, (task.monthDay + 1).coerceAtMost(28)) }) { Text("＋") }
             }
         }
     }

@@ -23,11 +23,21 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Restore persistent upload signing key
+        working-directory: family-rewards/android
+        env:
+          FAMILY_KEYSTORE_BASE64: ${{ secrets.FAMILY_KEYSTORE_BASE64 }}
+        run: echo "$FAMILY_KEYSTORE_BASE64" | base64 --decode > family-upload.p12
+
       - name: Make Gradle executable
         run: chmod +x family-rewards/android/gradlew
 
       - name: Run unit tests and build debug APK
         working-directory: family-rewards/android
+        env:
+          FAMILY_KEYSTORE_PASSWORD: ${{ secrets.FAMILY_KEYSTORE_PASSWORD }}
+          FAMILY_KEY_ALIAS: ${{ secrets.FAMILY_KEY_ALIAS }}
+          FAMILY_KEY_PASSWORD: ${{ secrets.FAMILY_KEY_PASSWORD }}
         run: |
           set -o pipefail
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace 2>&1 | tee build-output.log

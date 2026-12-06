@@ -33,6 +33,12 @@ import ru.udavkaa.familycircle.data.Member
 import ru.udavkaa.familycircle.data.Reward
 import ru.udavkaa.familycircle.data.Role
 import ru.udavkaa.familycircle.data.TaskStatus
+import ru.udavkaa.familycircle.data.Operation
+import ru.udavkaa.familycircle.data.OperationType
+import androidx.compose.material3.Slider
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun RewardsScreen(
@@ -85,11 +91,13 @@ fun RewardsScreen(
             }
         }
         items(state.rewards.filter { it.audience == audience || it.audience == Audience.FAMILY }) { reward ->
-            AppCard {
+            AppCard(container = if (balance >= reward.cost) SoftTeal else Color.White) {
                 Row(modifier = Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(reward.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WarmText)
-                        Text("${reward.cost} искр", fontSize = 11.sp, color = Coral, fontWeight = FontWeight.Bold)
+                    Text(rewardIcon(reward), fontSize = 32.sp)
+                    Column(modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text(reward.title, fontWeight = FontWeight.Black, fontSize = 16.sp, color = WarmText)
+                        Text("${reward.cost} искр", fontSize = 12.sp, color = Coral, fontWeight = FontWeight.Bold)
+                        if (balance >= reward.cost) Text("Можно получить!", fontSize = 10.sp, color = DeepTeal, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         enabled = balance >= reward.cost,
@@ -116,13 +124,16 @@ fun FamilyScreen(
     initialToken: String,
     initialPath: String,
     initialVideoLinks: Pair<String, String>,
-    onSaveVideoLink: (String, String) -> Unit
+    onSaveVideoLink: (String, String) -> Unit,
+    fontScale: Float,
+    onFontScale: (Float) -> Unit,
+    onCheer: (String, String, String) -> Unit
 ) {
     var token by remember(initialToken) { mutableStateOf(initialToken) }
     var path by remember(initialPath) { mutableStateOf(initialPath) }
     var familyChoresLink by remember(initialVideoLinks.first) { mutableStateOf(initialVideoLinks.first) }
     var familyTogetherLink by remember(initialVideoLinks.second) { mutableStateOf(initialVideoLinks.second) }
-    val pending = state.tasks.filter { state.statusOf(it.id) == TaskStatus.PENDING }
+    val pending = state.tasks.filter { state.statusOf(it, LocalDate.now()) == TaskStatus.PENDING }
     LazyColumn(
         contentPadding = PaddingValues(
             start = 20.dp,
@@ -134,19 +145,10 @@ fun FamilyScreen(
     ) {
         item { ScreenHeading("Наша семья", "Общие дела и забота", state.balance(member.id)) }
         items(state.members) { item ->
-            AppCard {
-                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MemberAvatar(item.id, modifier = Modifier.size(48.dp))
-                    Column(modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 11.dp)) {
-                        Text(item.name, fontWeight = FontWeight.Bold, color = WarmText)
-                        Text("Уровень ${state.level(item.id)} · заработано ${state.earned(item.id)} искр", fontSize = 11.sp, color = Color(0xFF857269))
-                    }
-                    BalancePill(state.balance(item.id))
-                }
-            }
+            MemberAchievementCard(state, item, onCheer)
         }
+        item { SectionTitle("Живая лента", "Похвали друг друга") }
+        item { FamilyActivityFeed(state) }
         item { SectionTitle("На проверке у родителей", if (pending.isEmpty()) "Всё проверено" else "${pending.size} задания") }
         if (pending.isEmpty()) {
             item {
@@ -173,7 +175,17 @@ fun FamilyScreen(
                 }
             }
         }
-        item { SectionTitle("Синхронизация", "Файл на Яндекс Диске") }
+        item { SectionTitle("Внешний вид", "Текст крупнее или компактнее") }
+        item {
+            AppCard(container = SoftLavender) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Размер шрифта · ${(fontScale * 100).toInt()}%", fontWeight = FontWeight.Bold, color = WarmText)
+                    Slider(value = fontScale, onValueChange = onFontScale, valueRange = 0.95f..1.35f, steps = 3)
+                    Text("Настройка сохраняется на этом устройстве.", fontSize = 11.sp, color = WarmText)
+                }
+            }
+        }
+        item { SectionTitle("Синхронизация и резервная копия", "Файл на Яндекс Диске") }
         item {
             AppCard(container = SoftTeal) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -239,4 +251,96 @@ fun FamilyScreen(
             }
         }
     }
+}
+
+
+@Composable
+private fun MemberAchievementCard(state: FamilyState, member: Member, onCheer: (String, String, String) -> Unit) {
+    var expanded by remember(member.id) { mutableStateOf(false) }
+    AppCard {
+        Column(modifier = Modifier.padding(13.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SmallMemberAvatar(member.id, modifier = Modifier.size(54.dp))
+                Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
+                    Text(member.name, fontWeight = FontWeight.Black, color = WarmText, fontSize = 16.sp)
+                    Text("Уровень ${state.level(member.id)} · ${state.earned(member.id)} искр за всё время", fontSize = 11.sp, color = DeepTeal)
+                }
+                BalancePill(state.balance(member.id))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "Скрыть заслуги" else "Заслуги и история", color = Coral, fontWeight = FontWeight.Bold)
+                }
+                TextButton(onClick = { onCheer("Ты молодец!", "${member.name}, команда гордится тобой!", member.id) }) {
+                    Text("👏 Похвалить", color = DeepTeal, fontWeight = FontWeight.Bold)
+                }
+            }
+            if (expanded) {
+                val entries = state.operations.filter {
+                    it.memberId == member.id && (it.type == OperationType.APPROVE || it.type == OperationType.REDEEM)
+                }.sortedByDescending { it.createdAt }.take(6)
+                if (entries.isEmpty()) Text("Скоро здесь появятся первые достижения.", fontSize = 12.sp, color = WarmText)
+                entries.forEach { operation ->
+                    FamilyOperationRow(state, operation, showDate = true)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyActivityFeed(state: FamilyState) {
+    val entries = state.operations.filter {
+        it.type == OperationType.APPROVE || it.type == OperationType.REDEEM
+    }.sortedByDescending { it.createdAt }.take(12)
+    AppCard(container = SoftCoral) {
+        Column(modifier = Modifier.padding(15.dp)) {
+            if (entries.isEmpty()) {
+                Text("Здесь будет видно, кто что сделал и какую награду выбрал. Синхронизируйте устройства, чтобы делиться радостью.", fontSize = 12.sp, color = WarmText)
+            }
+            entries.forEach { operation -> FamilyOperationRow(state, operation, showDate = true) }
+        }
+    }
+}
+
+@Composable
+private fun FamilyOperationRow(state: FamilyState, operation: Operation, showDate: Boolean) {
+    val person = state.members.firstOrNull { it.id == operation.memberId } ?: return
+    val isRedeem = operation.type == OperationType.REDEEM
+    val title = if (isRedeem) {
+        state.rewards.firstOrNull { it.id == operation.refId }?.title ?: "Награда"
+    } else {
+        state.tasks.firstOrNull { it.id == operation.refId }?.title ?: "Достижение"
+    }
+    Row(modifier = Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        SmallMemberAvatar(person.id, Modifier.size(38.dp))
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            Text(if (isRedeem) "${person.name} выбрал награду" else "${person.name} — молодец!", fontSize = 11.sp, color = if (isRedeem) Coral else DeepTeal, fontWeight = FontWeight.Bold)
+            Text(title, fontSize = 12.sp, color = WarmText)
+            if (showDate) {
+                val date = java.time.Instant.ofEpochMilli(operation.createdAt).atZone(java.time.ZoneId.systemDefault())
+                Text(date.format(DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale("ru"))), fontSize = 9.sp, color = WarmText.copy(alpha = 0.65f))
+            }
+        }
+        Text(if (isRedeem) "−${operation.amount} ✦" else "+${operation.amount} ✦", fontSize = 11.sp, color = if (isRedeem) Coral else DeepTeal, fontWeight = FontWeight.Black)
+    }
+}
+
+
+private fun rewardIcon(reward: Reward): String = when {
+    reward.id.contains("game") -> "🎮"
+    reward.id.contains("movie") || reward.id.contains("cartoon") -> "🎬"
+    reward.id.contains("book") -> "📚"
+    reward.id.contains("ice-cream") -> "🍦"
+    reward.id.contains("park") || reward.id.contains("walk") -> "🌳"
+    reward.id.contains("craft") -> "🎨"
+    reward.id.contains("coffee") -> "☕"
+    reward.id.contains("quiet") || reward.id.contains("hobby") -> "🌿"
+    reward.id.contains("sleep") -> "😴"
+    reward.id.contains("pizza") -> "🍕"
+    reward.id.contains("picnic") -> "🧺"
+    reward.id.contains("photo") -> "📸"
+    reward.id.contains("friend") -> "🧑‍🤝‍🧑"
+    reward.audience == Audience.FAMILY -> "🏡"
+    else -> "🎁"
 }

@@ -41,6 +41,18 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
 
 @Composable
 fun MemberAvatar(memberId: String, modifier: Modifier = Modifier) {
@@ -84,9 +96,9 @@ fun ScreenHeading(title: String, subtitle: String, balance: Int) {
 fun AppCard(modifier: Modifier = Modifier, container: Color = Color.White, content: @Composable () -> Unit) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = container),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         content()
     }
@@ -188,6 +200,67 @@ private fun RemoteVideoPlayer(spec: VideoSpec, resolve: suspend (VideoSpec) -> S
                     factory = { ctx -> PlayerView(ctx).also { it.player = player } },
                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                 )
+            }
+        }
+    }
+}
+
+
+@Composable
+fun SmallMemberAvatar(memberId: String, modifier: Modifier = Modifier) {
+    val resource = when (memberId) {
+        "boom" -> R.drawable.boom_simple
+        "mima" -> R.drawable.mima_simple
+        "vivi" -> R.drawable.vivi_simple
+        else -> R.drawable.pippa_simple
+    }
+    Image(painterResource(resource), contentDescription = memberId, modifier = modifier)
+}
+
+data class CelebrationEvent(val title: String, val subtitle: String, val memberId: String)
+
+@Composable
+fun CelebrationOverlay(event: CelebrationEvent, onDismiss: () -> Unit) {
+    LaunchedEffect(event) {
+        delay(2400)
+        onDismiss()
+    }
+    val transition = rememberInfiniteTransition(label = "celebration")
+    val scale by transition.animateFloat(
+        initialValue = 0.92f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(480), RepeatMode.Reverse),
+        label = "mascotScale"
+    )
+    val rotation by transition.animateFloat(
+        initialValue = -4f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(tween(360), RepeatMode.Reverse),
+        label = "mascotRotation"
+    )
+    Dialog(onDismissRequest = onDismiss) {
+        Card(shape = RoundedCornerShape(32.dp)) {
+            Column(
+                modifier = Modifier
+                    .background(Brush.verticalGradient(listOf(SparkYellow, SoftCoral, SoftLavender)))
+                    .padding(26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("✦  ✧  ✦", fontSize = 30.sp, color = Coral)
+                SmallMemberAvatar(
+                    event.memberId,
+                    modifier = Modifier.size(138.dp).scale(scale).rotate(rotation)
+                )
+                Text(event.title, fontSize = 34.sp, fontWeight = FontWeight.Black, color = WarmText)
+                Text(
+                    event.subtitle,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.Center,
+                    color = WarmText.copy(alpha = 0.78f)
+                )
+                Text("Ты делаешь нашу семью сильнее!", fontSize = 13.sp, color = DeepTeal, fontWeight = FontWeight.Bold)
+                TextButton(onClick = onDismiss) { Text("Продолжить", fontSize = 15.sp) }
             }
         }
     }

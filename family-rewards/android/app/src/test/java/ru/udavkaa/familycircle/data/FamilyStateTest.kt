@@ -54,6 +54,30 @@ class FamilyStateTest {
     }
 
     @Test
+    fun recurringTasksResetAndFollowSchedule() {
+        val monday = java.time.LocalDate.of(2026, 12, 7)
+        val task = FamilyTask("weekly", "Уборка", Category.HOME, 10, "vivi", Recurrence.WEEKLY, listOf(1, 3), 1)
+        assert(task.isScheduledOn(monday))
+        assert(!task.isScheduledOn(monday.plusDays(1)))
+        var state = FamilyState.defaultState().copy(tasks = listOf(task))
+        val timestamp = monday.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        state = state.withOperation(Operation("approve", OperationType.APPROVE, "vivi", task.id, 10, timestamp), timestamp)
+        assertEquals(TaskStatus.APPROVED, state.statusOf(task, monday))
+        assertEquals(TaskStatus.NOT_STARTED, state.statusOf(task, monday.plusDays(2)))
+        assertEquals(10, state.earnedOn("vivi", monday))
+        assertEquals(1, state.completedOn("vivi", monday))
+    }
+
+    @Test
+    fun rewardCatalogHasChoicesForEveryAudience() {
+        val rewards = FamilyState.defaultState().rewards
+        assert(rewards.size >= 21)
+        Audience.entries.forEach { audience ->
+            assert(rewards.count { it.audience == audience } >= 6)
+        }
+    }
+
+    @Test
     fun mediaCatalogKeepsViviOfflineAndFamilyVideosRemote() {
         val viviVideo = MediaCatalog.forMember("vivi")
         assertEquals("vivi-homework", viviVideo.id)

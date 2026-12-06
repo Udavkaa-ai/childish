@@ -13,6 +13,7 @@ import ru.udavkaa.familycircle.data.MediaCatalog
 import ru.udavkaa.familycircle.data.VideoSpec
 import ru.udavkaa.familycircle.data.Reward
 import ru.udavkaa.familycircle.data.Role
+import ru.udavkaa.familycircle.data.Recurrence
 
 class FamilyViewModel(private val repository: FamilyRepository) : ViewModel() {
     val state = repository.state
@@ -24,6 +25,24 @@ class FamilyViewModel(private val repository: FamilyRepository) : ViewModel() {
     val syncing = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)
     val playingVideo = MutableStateFlow<VideoSpec?>(null)
+    val fontScale = MutableStateFlow(repository.fontScale)
+    val celebration = MutableStateFlow<CelebrationEvent?>(null)
+
+    fun setFontScale(value: Float) {
+        repository.fontScale = value
+        fontScale.value = repository.fontScale
+    }
+
+    fun celebrate(title: String, subtitle: String, memberId: String) {
+        celebration.value = CelebrationEvent(title, subtitle, memberId)
+    }
+
+    fun dismissCelebration() { celebration.value = null }
+
+    fun updateSchedule(taskId: String, recurrence: Recurrence, weekDays: List<Int>, monthDay: Int) {
+        repository.updateSchedule(taskId, recurrence, weekDays, monthDay)
+        message.value = "Расписание сохранено"
+    }
 
     fun playVideo(spec: VideoSpec) { playingVideo.value = spec }
     fun closeVideo() { playingVideo.value = null }
@@ -66,17 +85,23 @@ class FamilyViewModel(private val repository: FamilyRepository) : ViewModel() {
             val task = state.value.tasks.first { it.id == taskId }
             repository.completeTask(task)
         }.onSuccess {
-            message.value = if (state.value.members.first { it.id == activeMemberId.value }.role == Role.CHILD) {
-                "Задание отправлено родителям на проверку"
-            } else {
-                "Искры начислены!"
-            }
+            val child = state.value.members.first { it.id == activeMemberId.value }.role == Role.CHILD
+            message.value = if (child) "Задание отправлено родителям на проверку" else "Искры начислены!"
+            celebration.value = CelebrationEvent(
+                title = if (child) "Молодец!" else "Ура!",
+                subtitle = if (child) "Дело сделано — родители скоро его увидят" else "Искры уже в твоей копилке",
+                memberId = activeMemberId.value
+            )
         }.onFailure { message.value = it.message }
     }
 
     fun approveTask(taskId: String) {
         runCatching { repository.approveTask(taskId) }
-            .onSuccess { message.value = "Выполнение подтверждено, искры начислены" }
+            .onSuccess {
+                message.value = "Выполнение подтверждено, искры начислены"
+                val childId = state.value.tasks.first { it.id == taskId }.memberId
+                celebration.value = CelebrationEvent("Команда!", "Ты поддержал достижение близкого", childId)
+            }
             .onFailure { message.value = it.message }
     }
 
@@ -89,7 +114,10 @@ class FamilyViewModel(private val repository: FamilyRepository) : ViewModel() {
     fun redeem(reward: Reward) {
         val member = state.value.members.first { it.id == activeMemberId.value }
         runCatching { repository.redeemReward(reward, member) }
-            .onSuccess { message.value = "Награда получена: ${reward.title}" }
+            .onSuccess {
+                message.value = "Награда получена: ${reward.title}"
+                celebration.value = CelebrationEvent("Заслужил!", reward.title, member.id)
+            }
             .onFailure { message.value = it.message }
     }
 

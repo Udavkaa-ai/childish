@@ -1,6 +1,8 @@
 package ru.udavkaa.familycircle.data
 
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 
 @Serializable
@@ -11,6 +13,9 @@ enum class Category { HOME, STUDY, CARE }
 
 @Serializable
 enum class Audience { CHILDREN, ADULTS, FAMILY }
+
+@Serializable
+enum class Recurrence { ONCE, DAILY, WEEKLY, MONTHLY }
 
 @Serializable
 enum class OperationType { SUBMIT, APPROVE, REJECT, REDEEM }
@@ -32,8 +37,17 @@ data class FamilyTask(
     val title: String,
     val category: Category,
     val reward: Int,
-    val memberId: String
-)
+    val memberId: String,
+    val recurrence: Recurrence = Recurrence.DAILY,
+    val weekDays: List<Int> = listOf(1, 2, 3, 4, 5, 6, 7),
+    val monthDay: Int = 1
+) {
+    fun isScheduledOn(date: LocalDate): Boolean = when (recurrence) {
+        Recurrence.ONCE, Recurrence.DAILY -> true
+        Recurrence.WEEKLY -> date.dayOfWeek.value in weekDays
+        Recurrence.MONTHLY -> date.dayOfMonth == monthDay.coerceIn(1, 28)
+    }
+}
 
 @Serializable
 data class Reward(
@@ -84,6 +98,31 @@ data class FamilyState(
             OperationType.REJECT -> TaskStatus.REJECTED
             else -> TaskStatus.NOT_STARTED
         }
+    }
+
+    fun statusOf(task: FamilyTask, date: LocalDate): TaskStatus {
+        if (task.recurrence == Recurrence.ONCE) return statusOf(task.id)
+        val latest = operations.filter {
+            it.refId == task.id && it.type != OperationType.REDEEM && it.createdAt.toLocalDate() == date
+        }.maxWithOrNull(compareBy<Operation> { it.createdAt }.thenBy { it.id })
+        return when (latest?.type) {
+            OperationType.SUBMIT -> TaskStatus.PENDING
+            OperationType.APPROVE -> TaskStatus.APPROVED
+            OperationType.REJECT -> TaskStatus.REJECTED
+            else -> TaskStatus.NOT_STARTED
+        }
+    }
+
+    fun tasksFor(memberId: String, date: LocalDate): List<FamilyTask> = tasks.filter {
+        it.memberId == memberId && it.isScheduledOn(date)
+    }
+
+    fun earnedOn(memberId: String, date: LocalDate): Int = operations.filter {
+        it.memberId == memberId && it.type == OperationType.APPROVE && it.createdAt.toLocalDate() == date
+    }.sumOf { it.amount }
+
+    fun completedOn(memberId: String, date: LocalDate): Int = operations.count {
+        it.memberId == memberId && it.type == OperationType.APPROVE && it.createdAt.toLocalDate() == date
     }
 
     fun earned(memberId: String): Int = operations
@@ -142,12 +181,27 @@ data class FamilyState(
                     FamilyTask("pippa-hug", "Обнять близкого", Category.CARE, 3, pippa.id)
                 ),
                 rewards = listOf(
-                    Reward("games-30", "30 минут игр", 60, Audience.CHILDREN),
+                    Reward("games-30", "30 минут любимой игры", 60, Audience.CHILDREN),
+                    Reward("cartoon-choice", "Выбрать мультфильм", 45, Audience.CHILDREN),
                     Reward("ice-cream", "Любимое мороженое", 80, Audience.CHILDREN),
+                    Reward("park-trip", "Поход на площадку", 90, Audience.CHILDREN),
+                    Reward("craft-set", "Набор для творчества", 140, Audience.CHILDREN),
+                    Reward("friend-visit", "Пригласить друга в гости", 160, Audience.CHILDREN),
                     Reward("new-book", "Новая книга", 250, Audience.CHILDREN),
-                    Reward("quiet-hour", "Час для себя", 120, Audience.ADULTS),
+                    Reward("big-dream", "Большая мечта · копилка", 500, Audience.CHILDREN),
+                    Reward("quiet-hour", "Час только для себя", 120, Audience.ADULTS),
+                    Reward("coffee-date", "Кофе без спешки", 70, Audience.ADULTS),
                     Reward("no-cooking", "Вечер без готовки", 200, Audience.ADULTS),
-                    Reward("family-movie", "Выбрать семейный фильм", 150, Audience.FAMILY)
+                    Reward("no-laundry", "Выходной от стирки", 130, Audience.ADULTS),
+                    Reward("book-evening", "Вечер с книгой", 100, Audience.ADULTS),
+                    Reward("sleep-in", "Поспать подольше в выходной", 180, Audience.ADULTS),
+                    Reward("hobby-time", "Два часа на хобби", 160, Audience.ADULTS),
+                    Reward("family-movie", "Семейный киновечер", 150, Audience.FAMILY),
+                    Reward("family-pizza", "Пицца для всей семьи", 180, Audience.FAMILY),
+                    Reward("family-board-game", "Вечер настольных игр", 120, Audience.FAMILY),
+                    Reward("family-walk", "Большая семейная прогулка", 100, Audience.FAMILY),
+                    Reward("family-picnic", "Семейный пикник", 250, Audience.FAMILY),
+                    Reward("family-photo", "Весёлая семейная фотосессия", 200, Audience.FAMILY)
                 ),
                 episodes = listOf(
                     Episode("kitchen-volcano-intro", "Тайна Кухонного вулкана"),
@@ -158,6 +212,8 @@ data class FamilyState(
     }
 }
 
+
+fun Long.toLocalDate(): LocalDate = java.time.Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
 
 data class VideoSpec(
     val id: String,

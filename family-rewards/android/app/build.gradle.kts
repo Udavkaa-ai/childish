@@ -13,14 +13,38 @@ android {
         applicationId = "ru.udavkaa.familycircle"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    signingConfigs {
+        create("familyUpload") {
+            storeFile = rootProject.file("family-upload.p12")
+            storeType = "PKCS12"
+            storePassword = providers.environmentVariable("FAMILY_KEYSTORE_PASSWORD").orNull
+            keyAlias = providers.environmentVariable("FAMILY_KEY_ALIAS").orNull
+            keyPassword = providers.environmentVariable("FAMILY_KEY_PASSWORD").orNull
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (rootProject.file("family-upload.p12").exists()) {
+                signingConfig = signingConfigs.getByName("familyUpload")
+            }
+        }
+        release {
+            isMinifyEnabled = false
+            if (rootProject.file("family-upload.p12").exists()) {
+                signingConfig = signingConfigs.getByName("familyUpload")
+            }
+        }
     }
 
     compileOptions {

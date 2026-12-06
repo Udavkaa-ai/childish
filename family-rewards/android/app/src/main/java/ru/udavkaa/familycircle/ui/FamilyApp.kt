@@ -49,6 +49,7 @@ fun FamilyApp(model: FamilyViewModel) {
     val syncStatus by model.syncStatus.collectAsState()
     val message by model.message.collectAsState()
     val playingVideo: VideoSpec? by model.playingVideo.collectAsState()
+    val celebration by model.celebration.collectAsState()
     val member = state.members.first { it.id == activeMemberId }
     val snackbar = remember { SnackbarHostState() }
 
@@ -97,7 +98,8 @@ fun FamilyApp(model: FamilyViewModel) {
                 onAddTask = { model.showAddTask.value = true },
                 onShowPicker = model::showProfilePicker,
                 onAddTemplate = model::addTaskFromTemplate,
-                onPlayVideo = model::playVideo
+                onPlayVideo = model::playVideo,
+                onUpdateSchedule = model::updateSchedule
             )
             AppTab.WORLD -> WorldScreen(
                 state = state,
@@ -124,7 +126,10 @@ fun FamilyApp(model: FamilyViewModel) {
                 initialToken = model.yandexToken(),
                 initialPath = model.yandexPath(),
                 initialVideoLinks = model.videoLink("family-chores") to model.videoLink("family-together"),
-                onSaveVideoLink = model::saveVideoLink
+                onSaveVideoLink = model::saveVideoLink,
+                fontScale = model.fontScale.value,
+                onFontScale = model::setFontScale,
+                onCheer = model::celebrate
             )
         }
     }
@@ -139,6 +144,9 @@ fun FamilyApp(model: FamilyViewModel) {
     }
     playingVideo?.let { spec: VideoSpec ->
         VideoDialog(spec = spec, resolve = { video: VideoSpec -> model.resolveVideo(video) }, onDismiss = model::closeVideo)
+    }
+    celebration?.let { event ->
+        CelebrationOverlay(event = event, onDismiss = model::dismissCelebration)
     }
 }
 
