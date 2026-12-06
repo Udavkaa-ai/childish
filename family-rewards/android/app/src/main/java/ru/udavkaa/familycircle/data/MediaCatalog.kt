@@ -1,15 +1,12 @@
 package ru.udavka.familycircle.data
 
-import androidx.annotation.RawRes
-import ru.udavka.familycircle.R
-
 data class VideoSpec(
     val id: String,
     val title: String,
     val description: String,
     val remoteFileName: String,
     val memberId: String? = null,
-    @RawRes val localResource: Int? = null
+    val localResource: String? = null
 )
 
 object MediaCatalog {
@@ -37,7 +34,7 @@ object MediaCatalog {
             description = "Учебники в рюкзаке — можно получать искорки!",
             remoteFileName = "vivi-homework.mp4",
             memberId = "vivi",
-            localResource = R.raw.vivi_homework
+            localResource = "vivi_homework"
         ),
         VideoSpec("pippa-letters", "Пиппа: буквы выучены", "Персональная искра Пиппы", "pippa-letters.mp4", "pippa")
     )

@@ -19,7 +19,11 @@ class VideoRepository(private val context: Context) {
 
     suspend fun resolve(spec: VideoSpec, publicLink: String, token: String, familyPath: String): String =
         withContext(Dispatchers.IO) {
-            spec.localResource?.let { return@withContext "android.resource://${context.packageName}/$it" }
+            spec.localResource?.let { resourceName ->
+                val resourceId = context.resources.getIdentifier(resourceName, "raw", context.packageName)
+                check(resourceId != 0) { "Встроенное видео не найдено: $resourceName" }
+                return@withContext "android.resource://${context.packageName}/$resourceId"
+            }
             val cached = File(File(context.cacheDir, "family-videos"), "${spec.id}.mp4")
             if (cached.isFile && cached.length() > 1024) return@withContext Uri.fromFile(cached).toString()
             require(publicLink.isNotBlank() || token.isNotBlank()) {
