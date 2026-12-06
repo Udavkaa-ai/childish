@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
 import ru.udavkaa.familycircle.data.Category
 import ru.udavkaa.familycircle.data.Role
+import ru.udavkaa.familycircle.data.VideoSpec
 
 @Composable
 fun FamilyApp(model: FamilyViewModel) {
@@ -47,7 +48,7 @@ fun FamilyApp(model: FamilyViewModel) {
     val syncing by model.syncing.collectAsState()
     val syncStatus by model.syncStatus.collectAsState()
     val message by model.message.collectAsState()
-    val playingVideo by model.playingVideo.collectAsState()
+    val playingVideo: VideoSpec? by model.playingVideo.collectAsState()
     val member = state.members.first { it.id == activeMemberId }
     val snackbar = remember { SnackbarHostState() }
 
@@ -136,8 +137,8 @@ fun FamilyApp(model: FamilyViewModel) {
             onConfirm = model::addTask
         )
     }
-    playingVideo?.let { spec ->
-        VideoDialog(spec = spec, resolve = { video -> model.resolveVideo(video) }, onDismiss = model::closeVideo)
+    playingVideo?.let { spec: VideoSpec ->
+        VideoDialog(spec = spec, resolve = { video: VideoSpec -> model.resolveVideo(video) }, onDismiss = model::closeVideo)
     }
 }
 
