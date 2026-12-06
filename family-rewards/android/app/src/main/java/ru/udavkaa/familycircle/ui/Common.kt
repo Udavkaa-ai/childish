@@ -32,6 +32,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +60,14 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.abs
+import kotlin.math.sin
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 @Composable
 fun MemberAvatar(memberId: String, modifier: Modifier = Modifier) {
@@ -159,12 +169,23 @@ fun VideoCelebrationCard(spec: VideoSpec, availableOffline: Boolean, onPlay: () 
 
 @Composable
 fun VideoDialog(spec: VideoSpec, resolve: suspend (VideoSpec) -> String, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Card(shape = RoundedCornerShape(24.dp)) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(spec.title, fontWeight = FontWeight.Black, fontSize = 20.sp, color = WarmText)
-                RemoteVideoPlayer(spec = spec, resolve = resolve)
-                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Закрыть") }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Card(
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF17131F))
+        ) {
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(14.dp)) {
+                Text(spec.title, fontWeight = FontWeight.Black, fontSize = 22.sp, color = Color.White)
+                Box(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
+                    RemoteVideoPlayer(spec = spec, resolve = resolve)
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+                    Text("Закрыть", color = SparkYellow, fontSize = 16.sp)
+                }
             }
         }
     }
@@ -181,7 +202,7 @@ private fun RemoteVideoPlayer(spec: VideoSpec, resolve: suspend (VideoSpec) -> S
         }
     }
     Box(
-        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp))
+        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp))
             .background(Color(0xFF251F2D)),
         contentAlignment = Alignment.Center
     ) {
@@ -202,8 +223,13 @@ private fun RemoteVideoPlayer(spec: VideoSpec, resolve: suspend (VideoSpec) -> S
                 }
                 DisposableEffect(current.uri) { onDispose { player.release() } }
                 AndroidView(
-                    factory = { ctx -> PlayerView(ctx).also { it.player = player } },
-                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    factory = { ctx ->
+                        PlayerView(ctx).also {
+                            it.player = player
+                            it.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
@@ -230,19 +256,6 @@ fun CelebrationOverlay(event: CelebrationEvent, onDismiss: () -> Unit) {
         delay(2400)
         onDismiss()
     }
-    val transition = rememberInfiniteTransition(label = "celebration")
-    val scale by transition.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(480), RepeatMode.Reverse),
-        label = "mascotScale"
-    )
-    val rotation by transition.animateFloat(
-        initialValue = -4f,
-        targetValue = 4f,
-        animationSpec = infiniteRepeatable(tween(360), RepeatMode.Reverse),
-        label = "mascotRotation"
-    )
     Dialog(onDismissRequest = onDismiss) {
         Card(shape = RoundedCornerShape(32.dp)) {
             Column(
@@ -253,9 +266,10 @@ fun CelebrationOverlay(event: CelebrationEvent, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("✦  ✧  ✦", fontSize = 30.sp, color = Coral)
-                SmallMemberAvatar(
-                    event.memberId,
-                    modifier = Modifier.size(138.dp).scale(scale).rotate(rotation)
+                AnimatedMascot(
+                    memberId = event.memberId,
+                    clapping = event.title == "Команда!",
+                    modifier = Modifier.size(188.dp)
                 )
                 Text(event.title, fontSize = 34.sp, fontWeight = FontWeight.Black, color = WarmText)
                 Text(
@@ -304,5 +318,97 @@ fun FamilyCircleTheme(fontScale: Float = 1.12f, content: @Composable () -> Unit)
         LocalDensity provides Density(density.density, density.fontScale * fontScale.coerceIn(0.95f, 1.35f))
     ) {
         MaterialTheme(colorScheme = palette, content = content)
+    }
+}
+
+
+private data class MascotPivot(val x: Float, val y: Float)
+
+private fun mascotPivot(memberId: String, part: String): MascotPivot {
+    val values = when (memberId) {
+        "boom" -> mapOf("arm_l" to (79f to 164f), "arm_r" to (241f to 164f), "leg_l" to (117f to 286f), "leg_r" to (203f to 286f), "ear_l" to (94f to 119f), "ear_r" to (226f to 119f))
+        "mima" -> mapOf("arm_l" to (99f to 172f), "arm_r" to (221f to 172f), "leg_l" to (127f to 288f), "leg_r" to (193f to 288f), "ear_l" to (100f to 100f), "ear_r" to (220f to 100f), "tail" to (225f to 242f))
+        "pippa" -> mapOf("arm_l" to (105f to 205f), "arm_r" to (215f to 205f), "leg_l" to (135f to 293f), "leg_r" to (185f to 293f), "ear_l" to (99f to 137f), "ear_r" to (221f to 137f), "antenna" to (160f to 108f))
+        else -> mapOf("arm_l" to (107f to 183f), "arm_r" to (215f to 183f), "leg_l" to (132f to 291f), "leg_r" to (188f to 291f), "ear_l" to (120f to 118f), "ear_r" to (202f to 120f))
+    }
+    val point = values[part] ?: when (part) {
+        "eye_l" -> (132f to 166f)
+        "eye_r" -> (188f to 166f)
+        "spark" -> (157f to 247f)
+        "bag" -> (210f to 249f)
+        else -> (160f to 220f)
+    }
+    return MascotPivot(point.first, point.second)
+}
+
+@Composable
+private fun MascotPart(
+    memberId: String,
+    part: String,
+    rotation: Float = 0f,
+    scaleX: Float = 1f,
+    scaleY: Float = 1f,
+    translationY: Float = 0f
+) {
+    val context = LocalContext.current
+    val resourceId = remember(memberId, part) {
+        context.resources.getIdentifier("${memberId}_part_$part", "drawable", context.packageName)
+    }
+    if (resourceId == 0) return
+    val pivot = mascotPivot(memberId, part)
+    Image(
+        painter = painterResource(resourceId),
+        contentDescription = null,
+        modifier = Modifier.fillMaxSize().graphicsLayer {
+            transformOrigin = TransformOrigin(pivot.x / 320f, pivot.y / 360f)
+            rotationZ = rotation
+            this.scaleX = scaleX
+            this.scaleY = scaleY
+            this.translationY = translationY
+        }
+    )
+}
+
+@Composable
+fun AnimatedMascot(memberId: String, clapping: Boolean, modifier: Modifier = Modifier) {
+    var time by remember(memberId) { mutableStateOf(0f) }
+    LaunchedEffect(memberId) {
+        val started = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { frame -> time = (frame - started) / 1_000_000_000f }
+        }
+    }
+    val temperament = when (memberId) {
+        "boom" -> 0.72f
+        "mima" -> 0.84f
+        "pippa" -> 1.28f
+        else -> 1.12f
+    }
+    val phase = time * temperament
+    val wave = sin(phase * 7.4f)
+    val bounce = abs(sin(phase * 4.1f))
+    val jump = if (clapping) -4f * bounce else -17f * bounce
+    val armLift = if (clapping) 31f else 57f
+    val armWave = if (clapping) wave * 19f else wave * 9f
+    val blink = phase % 3.6f < 0.13f
+    Box(modifier = modifier) {
+        MascotPart(memberId, "shadow", scaleX = 1f + jump / 85f)
+        Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = jump })
+        MascotPart(memberId, "tail", rotation = wave * 7f, translationY = jump)
+        MascotPart(memberId, "antenna", rotation = wave * 12f, translationY = jump)
+        MascotPart(memberId, "ear_l", rotation = -wave * 8f, translationY = jump)
+        MascotPart(memberId, "ear_r", rotation = wave * 8f, translationY = jump)
+        MascotPart(memberId, "leg_l", rotation = wave * 4f, translationY = jump * 0.55f)
+        MascotPart(memberId, "leg_r", rotation = -wave * 4f, translationY = jump * 0.55f)
+        MascotPart(memberId, "arm_l", rotation = armLift + armWave, translationY = jump)
+        MascotPart(memberId, "arm_r", rotation = -armLift - armWave, translationY = jump)
+        MascotPart(memberId, "body", translationY = jump)
+        MascotPart(memberId, "eye_l", scaleY = if (blink) 0.08f else 1.05f, translationY = jump)
+        MascotPart(memberId, "eye_r", scaleY = if (blink) 0.08f else 1.05f, translationY = jump)
+        MascotPart(memberId, "cheeks", translationY = jump)
+        MascotPart(memberId, "nose", translationY = jump)
+        MascotPart(memberId, "mouth_excited", scaleX = 1.06f, scaleY = 1.06f, translationY = jump)
+        MascotPart(memberId, "spark", rotation = wave * 9f, scaleX = 1f + bounce * 0.18f, scaleY = 1f + bounce * 0.18f, translationY = jump)
+        MascotPart(memberId, "bag", rotation = -wave * 7f, translationY = jump)
     }
 }

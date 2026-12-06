@@ -37,6 +37,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import ru.udavkaa.familycircle.data.Category
 import ru.udavkaa.familycircle.data.Role
 import ru.udavkaa.familycircle.data.VideoSpec
+import ru.udavkaa.familycircle.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.NavigationBarItemDefaults
 
 @Composable
 fun FamilyApp(model: FamilyViewModel) {
@@ -70,19 +75,33 @@ fun FamilyApp(model: FamilyViewModel) {
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = Color.White, tonalElevation = 8.dp) {
                 AppTab.entries.forEach { tab ->
-                    val (label, icon) = when (tab) {
-                        AppTab.TODAY -> "Сегодня" to Icons.Filled.Home
-                        AppTab.WORLD -> "Домландия" to Icons.Filled.Map
-                        AppTab.REWARDS -> "Награды" to Icons.Filled.CardGiftcard
-                        AppTab.FAMILY -> "Семья" to Icons.Filled.Groups
+                    val label = when (tab) {
+                        AppTab.TODAY -> "Сегодня"
+                        AppTab.WORLD -> "Домландия"
+                        AppTab.REWARDS -> "Награды"
+                        AppTab.FAMILY -> "Семья"
                     }
                     NavigationBarItem(
                         selected = activeTab == tab,
                         onClick = { model.selectTab(tab) },
-                        icon = { Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp)) },
-                        label = { Text(label, fontSize = 10.sp) }
+                        icon = {
+                            Icon(
+                                painter = painterResource(navIconResource(tab)),
+                                contentDescription = label,
+                                tint = Color.Unspecified,
+                                modifier = Modifier.size(if (activeTab == tab) 43.dp else 36.dp)
+                            )
+                        },
+                        label = { Text(label, fontSize = 11.sp, fontWeight = if (activeTab == tab) FontWeight.Black else FontWeight.Medium) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color.Unspecified,
+                            unselectedIconColor = Color.Unspecified,
+                            selectedTextColor = DeepTeal,
+                            unselectedTextColor = WarmText.copy(alpha = 0.65f),
+                            indicatorColor = SoftLavender
+                        )
                     )
                 }
             }
@@ -148,6 +167,13 @@ fun FamilyApp(model: FamilyViewModel) {
     celebration?.let { event ->
         CelebrationOverlay(event = event, onDismiss = model::dismissCelebration)
     }
+}
+
+private fun navIconResource(tab: AppTab): Int = when (tab) {
+    AppTab.TODAY -> R.drawable.nav_today
+    AppTab.WORLD -> R.drawable.nav_world
+    AppTab.REWARDS -> R.drawable.nav_rewards
+    AppTab.FAMILY -> R.drawable.nav_family
 }
 
 @Composable
