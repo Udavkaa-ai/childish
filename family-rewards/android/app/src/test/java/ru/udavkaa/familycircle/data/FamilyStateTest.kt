@@ -55,7 +55,7 @@ class FamilyStateTest {
 
     @Test
     fun mediaCatalogKeepsViviOfflineAndFamilyVideosRemote() {
-        val viviVideo = MediaCatalog.forTask(FamilyTask("study", "Уроки", Category.STUDY, 15, "vivi"))
+        val viviVideo = MediaCatalog.forMember("vivi")
         assertEquals("vivi-homework", viviVideo.id)
         assert(viviVideo.localResource != null)
         assertEquals(2, MediaCatalog.familyVideos.size)

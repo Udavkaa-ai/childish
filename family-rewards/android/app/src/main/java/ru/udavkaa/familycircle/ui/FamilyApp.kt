@@ -137,7 +137,7 @@ fun FamilyApp(model: FamilyViewModel) {
         )
     }
     playingVideo?.let { spec ->
-        VideoDialog(spec = spec, resolve = model::resolveVideo, onDismiss = model::closeVideo)
+        VideoDialog(spec = spec, resolve = { video -> model.resolveVideo(video) }, onDismiss = model::closeVideo)
     }
 }
 

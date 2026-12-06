@@ -18,7 +18,7 @@ class VideoRepository(private val context: Context) {
         .build()
 
     suspend fun resolve(spec: VideoSpec, publicLink: String, token: String, familyPath: String): String =
-        withContext(Dispatchers.IO) {
+        withContext<String>(Dispatchers.IO) {
             spec.localResource?.let { resourceName ->
                 val resourceId = context.resources.getIdentifier(resourceName, "raw", context.packageName)
                 check(resourceId != 0) { "Встроенное видео не найдено: $resourceName" }

@@ -41,5 +41,4 @@ object MediaCatalog {
 
     fun forMember(memberId: String): VideoSpec = memberVideos.first { it.memberId == memberId }
     fun byId(id: String): VideoSpec = (familyVideos + memberVideos).first { it.id == id }
-    fun forTask(task: FamilyTask): VideoSpec = forMember(task.memberId)
 }
